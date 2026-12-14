@@ -10,6 +10,7 @@ The one preview page for games built for Simo. Whatever sits at the root is the 
 ## URLs
 
 - Current game: https://bothanout.github.io/play-preview/
+- Cider Catch, frozen: https://bothanout.github.io/play-preview/cidercatch/
 - Rim Drop, frozen: https://bothanout.github.io/play-preview/rimdrop/
 - Gust Grove, frozen: https://bothanout.github.io/play-preview/gustgrove/
 

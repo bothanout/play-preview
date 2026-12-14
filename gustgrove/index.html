@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1d2b1f" />
+<title>Gust Grove - blow the leaves into the bin</title>
+<style>
+  :root {
+    --cream: #fbf6ea;
+    --cream-2: #efe7d2;
+    --ink: #3b3426;
+    --gold: #f2c21b;
+    --gold-hi: #ffdc63;
+    --gold-dark: #a8801a;
+    --leaf: #ef9f1c;
+    --olive: #5f7f38;
+    --shadow: 0 6px 0 var(--ink);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #141c15; color: var(--ink);
+    font-family: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none;
+  }
+  #app { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* ---------- chunky cream panels, the same weight as the leaves ---------- */
+  .panel {
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; padding: calc(12px + env(safe-area-inset-top)) 12px 12px; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .pills { display: flex; gap: 8px; }
+  .pill {
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 16px;
+    box-shadow: 0 5px 0 var(--ink); padding: 4px 12px 6px; min-width: 84px; text-align: center;
+  }
+  .pill small {
+    display: block; font-size: 10px; font-weight: 800; letter-spacing: .12em;
+    text-transform: uppercase; color: #7b6f57; line-height: 1.2;
+  }
+  .pill b { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .icons { display: flex; gap: 8px; pointer-events: auto; }
+  .iconbtn {
+    width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--ink);
+    background: var(--cream); box-shadow: 0 5px 0 var(--ink); font-size: 22px; line-height: 1;
+    display: grid; place-items: center; color: var(--ink); cursor: pointer; padding: 0;
+  }
+  .iconbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  #bar {
+    margin: 10px 4px 0; height: 14px; border-radius: 99px; background: rgba(20,28,21,.45);
+    border: 3px solid var(--ink); overflow: hidden; box-shadow: 0 4px 0 rgba(20,28,21,.35);
+  }
+  #barFill { height: 100%; width: 0%; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); transition: width .12s linear; }
+
+  #hint {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink);
+    padding: 8px 16px; font-size: 14px; font-weight: 700; text-align: center; max-width: 88vw; line-height: 1.35;
+    transition: opacity .35s ease;
+  }
+  #hint.gone { opacity: 0; }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(96px + env(safe-area-inset-top)); transform: translate(-50%, -12px);
+    background: var(--ink); color: var(--cream); border-radius: 14px; padding: 9px 16px; font-size: 13px;
+    font-weight: 800; letter-spacing: .02em; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- sheets ---------- */
+  .scrim {
+    position: fixed; inset: 0; background: rgba(12,18,13,.55); display: flex; align-items: flex-end;
+    justify-content: center; padding: 0;
+  }
+  .scrim[hidden] { display: none; }
+  .sheet {
+    width: min(520px, 100%); background: var(--cream); border: 3px solid var(--ink);
+    border-radius: 26px 26px 0 0; box-shadow: 0 -6px 0 var(--ink);
+    padding: 0 0 calc(16px + env(safe-area-inset-bottom)); animation: rise .22s ease-out;
+    max-height: 88vh; overflow-y: auto;
+  }
+  @keyframes rise { from { transform: translateY(18px); opacity: .6 } to { transform: none; opacity: 1 } }
+  .sheethead {
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+    border-bottom: 3px solid var(--ink); border-radius: 23px 23px 0 0; padding: 12px 14px;
+  }
+  .sheethead h2 { margin: 0; font-size: 19px; letter-spacing: .02em; }
+  .sheethead button {
+    width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--ink); background: var(--cream);
+    font-size: 17px; font-weight: 900; line-height: 1; cursor: pointer; color: var(--ink); padding: 0;
+  }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; border-bottom: 2px dashed #d8cdb2;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row .label { font-weight: 800; font-size: 15px; }
+  .row .sub { display: block; font-weight: 600; font-size: 12px; color: #7b6f57; margin-top: 2px; }
+
+  .toggle {
+    width: 62px; height: 34px; border-radius: 99px; border: 3px solid var(--ink);
+    background: var(--cream-2); position: relative; cursor: pointer; flex: 0 0 auto;
+  }
+  .toggle::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--ink); transition: transform .16s ease, background .16s;
+  }
+  .toggle[aria-pressed="true"] { background: var(--gold); }
+  .toggle[aria-pressed="true"]::after { transform: translateX(26px); }
+
+  .seg { display: flex; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; }
+  .seg button {
+    border: 0; background: var(--cream-2); font: inherit; font-weight: 800; font-size: 13px;
+    padding: 8px 12px; color: var(--ink); cursor: pointer;
+  }
+  .seg button + button { border-left: 3px solid var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--gold); }
+
+  .btn {
+    font: inherit; font-weight: 900; font-size: 16px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--ink); background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+    border: 3px solid var(--ink); border-radius: 16px; padding: 13px 22px; cursor: pointer;
+    box-shadow: 0 6px 0 var(--gold-dark); pointer-events: auto;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--gold-dark); }
+  .btn.ghost { background: var(--cream); box-shadow: 0 6px 0 #b8a98b; }
+  .btn.danger { background: linear-gradient(180deg, #ff9a6b, #ee6a3c); box-shadow: 0 6px 0 #a8401c; }
+  .btn.block { width: 100%; }
+
+  .ach { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 2px dashed #d8cdb2; }
+  .ach:last-child { border-bottom: 0; }
+  .badge {
+    width: 46px; height: 46px; flex: 0 0 auto; border-radius: 14px; border: 3px solid var(--ink);
+    background: var(--cream-2); display: grid; place-items: center; font-size: 20px;
+  }
+  .ach[data-done="1"] .badge { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); }
+  .ach .name { font-weight: 800; font-size: 15px; }
+  .ach .desc { font-size: 12px; color: #7b6f57; font-weight: 600; margin-top: 2px; }
+  .ach .tick { margin-left: auto; font-weight: 900; font-size: 18px; color: var(--olive); }
+  .ach[data-done="0"] .tick { color: #c3b79c; }
+
+  /* ---------- cards ---------- */
+  .card { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(10,15,11,.5); }
+  .card[hidden] { display: none; }
+  .card .sheet { border-radius: 26px; border: 3px solid var(--ink); box-shadow: var(--shadow); max-width: 420px; animation: none; }
+  .card .sheethead { border-radius: 23px 23px 0 0; justify-content: center; }
+  .card .body { padding: 16px; text-align: center; }
+  .card p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; color: #554b39; font-weight: 600; }
+  .stats { display: flex; justify-content: center; gap: 12px; margin: 4px 0 16px; }
+  .stat { background: var(--cream-2); border: 3px solid var(--ink); border-radius: 16px; padding: 8px 16px; min-width: 96px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #7b6f57; font-weight: 800; }
+  .stars { font-size: 26px; letter-spacing: 3px; color: var(--gold-dark); margin: 0 0 8px; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #141c15; z-index: 5; }
+  #load span { color: var(--cream); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; font-weight: 800; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+  <script type="module" crossorigin src="./game.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud">
+  <div class="top">
+    <div class="pills">
+      <div class="pill"><small>Time</small><b id="timer">0.00</b></div>
+      <div class="pill"><small>Leaves out</small><b id="count">0</b></div>
+    </div>
+    <div class="icons">
+      <button class="iconbtn" id="achBtn" aria-label="Achievements">&#9733;</button>
+      <button class="iconbtn" id="setBtn" aria-label="Settings">&#9881;</button>
+    </div>
+  </div>
+  <div id="bar"><div id="barFill"></div></div>
+</div>
+
+<div id="hint">Hold anywhere: the air blast pushes leaves away from your finger</div>
+<div id="toast"></div>
+
+<!-- settings -->
+<div class="scrim" id="setScrim" hidden>
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <div class="sheethead"><h2>Settings</h2><button id="setClose" aria-label="Close">&#10005;</button></div>
+    <div class="row">
+      <div><span class="label">Sound</span><span class="sub">Blower, rustle and pickups</span></div>
+      <button class="toggle" id="soundToggle" aria-pressed="true" aria-label="Sound"></button>
+    </div>
+    <div class="row">
+      <div><span class="label">Quality</span><span class="sub">Auto drops the tier when frames get long</span></div>
+      <div class="seg" id="qualitySeg">
+        <button data-q="auto" aria-pressed="true">Auto</button>
+        <button data-q="high" aria-pressed="false">High</button>
+        <button data-q="low" aria-pressed="false">Low</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><span class="label">Restart this yard</span><span class="sub">Fresh leaves, clock back to zero</span></div>
+      <button class="btn ghost" id="restartBtn">Restart</button>
+    </div>
+    <div class="row">
+      <div><span class="label">Reset progress</span><span class="sub">Best time, achievements, leaf count</span></div>
+      <button class="btn danger" id="resetBtn">Reset</button>
+    </div>
+    <div class="row">
+      <div><span class="label">Gust Grove 1.2</span><span class="sub">Eight yards, corner bag, no pull</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- achievements -->
+<div class="scrim" id="achScrim" hidden>
+  <div class="sheet" role="dialog" aria-label="Achievements">
+    <div class="sheethead"><h2>Achievements</h2><button id="achClose" aria-label="Close">&#10005;</button></div>
+    <div id="achList"></div>
+  </div>
+</div>
+
+<!-- start -->
+<div class="card" id="startCard">
+  <div class="sheet">
+    <div class="sheethead"><h2>Gust Grove</h2></div>
+    <div class="body">
+      <p>Eight yards, all the leaves you can see. Hold the screen and the gust spreads out from your finger. Press on the far side of a pile to push it into the bag.</p>
+      <button class="btn" id="playBtn">Play</button>
+    </div>
+  </div>
+</div>
+
+<!-- level clear -->
+<div class="card" id="levelCard" hidden>
+  <div class="sheet">
+    <div class="sheethead"><h2 id="levelTitle">Yard clear</h2></div>
+    <div class="body">
+      <div class="stars" id="levelStars">&#9733;&#9733;&#9733;</div>
+      <div class="stats">
+        <div class="stat"><b id="levelTime">0.00</b><span>Seconds</span></div>
+        <div class="stat"><b id="levelLeaves">0</b><span>Leaves</span></div>
+      </div>
+      <button class="btn" id="nextBtn">Next yard</button>
+    </div>
+  </div>
+</div>
+
+<!-- run over -->
+<div class="card" id="endCard" hidden>
+  <div class="sheet">
+    <div class="sheethead"><h2>All eight yards clear</h2></div>
+    <div class="body">
+      <div class="stats">
+        <div class="stat"><b id="totalTime">0.00</b><span>Total</span></div>
+        <div class="stat"><b id="bestTime">0.00</b><span>Best</span></div>
+      </div>
+      <p id="endNote"></p>
+      <button class="btn" id="againBtn">Play again</button>
+    </div>
+  </div>
+</div>
+
+<div id="load"><span>Loading</span></div>
+
+</body>
+</html>

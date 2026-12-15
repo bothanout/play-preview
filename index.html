@@ -453,7 +453,7 @@
       x.fillStyle = 'rgba(255,255,255,' + (Math.random() * .16) + ')';
       x.fillRect(Math.random() * S, Math.random() * S, 1.6, 1.6);
     }
-    return toTex(c, [34, 34]);
+    return toTex(c, [16, 16]);
   }
 
   function woodTexture() {
@@ -589,10 +589,10 @@
 
   var scene = new T.Scene();
   scene.background = new T.Color('#e8f6ec');
-  scene.fog = new T.Fog('#eaf7ef', 26, 62);
+  scene.fog = new T.Fog('#eaf7ef', 16, 42);
 
-  var camera = new T.PerspectiveCamera(38, 1, .1, 200);
-  var camDir = new T.Vector3(.09, .74, 1.00).normalize();
+  var camera = new T.PerspectiveCamera(46, 1, .1, 200);
+  var camDir = new T.Vector3(.06, 1.00, 1.00).normalize();
 
   var hemi = new T.HemisphereLight('#ffffff', '#cfe3d4', 1.15);
   scene.add(hemi);
@@ -612,9 +612,9 @@
   fill.position.set(8, 6, -10);
   scene.add(fill);
 
-  var FLOOR_Y = -0.62;          // floor the board and the tray blocks rest on
-  var BOARD_TOP = -0.20;        // top of the wooden slab
-  var SURF_Y = -0.19;           // playing surface inside the tray
+  var FLOOR_Y = -0.34;          // floor the board and the tray blocks rest on
+  var BOARD_TOP = -0.12;        // top of the wooden slab
+  var SURF_Y = -0.11;           // playing surface inside the tray
   var PIECE_THICK = 0.36;
   var PLACED_Y = SURF_Y + PIECE_THICK;
   var LIFT_Y = PLACED_Y + PIECE_THICK + 0.02;
@@ -626,6 +626,7 @@
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = FLOOR_Y;
+  ground.receiveShadow = true;
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -729,7 +730,7 @@
     var wood = woodTexture();
     // solid slab under the frame
     var slab = new T.Mesh(
-      new T.BoxGeometry(w + .9, BOARD_TOP - FLOOR_Y, h + .9),
+      new T.BoxGeometry(w + .64, BOARD_TOP - FLOOR_Y, h + .64),
       new T.MeshStandardMaterial({ map: wood, color: '#ffe9cf', roughness: .74, metalness: .04 })
     );
     slab.position.set(0, (BOARD_TOP + FLOOR_Y) / 2, 0);
@@ -749,7 +750,7 @@
 
     // rounded frame ring
     var outer = new T.Shape();
-    var ow = w / 2 + .40, oh = h / 2 + .40, rOut = .30;
+    var ow = w / 2 + .32, oh = h / 2 + .32, rOut = .26;
     outer.moveTo(-ow + rOut, -oh);
     outer.lineTo(ow - rOut, -oh); outer.quadraticCurveTo(ow, -oh, ow, -oh + rOut);
     outer.lineTo(ow, oh - rOut); outer.quadraticCurveTo(ow, oh, ow - rOut, oh);
@@ -763,10 +764,10 @@
     hole.lineTo(-iw + rIn, ih); hole.quadraticCurveTo(-iw, ih, -iw, ih - rIn);
     hole.lineTo(-iw, -ih + rIn); hole.quadraticCurveTo(-iw, -ih, -iw + rIn, -ih);
     outer.holes.push(hole);
-    var frameGeo = new T.ExtrudeGeometry(outer, { depth: .32, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2, curveSegments: 6 });
+    var frameGeo = new T.ExtrudeGeometry(outer, { depth: .26, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2, curveSegments: 6 });
     frameGeo.rotateX(-Math.PI / 2);
     var frame = new T.Mesh(frameGeo, new T.MeshStandardMaterial({ map: wood, color: '#ffe4c4', roughness: .66, metalness: .04 }));
-    frame.position.y = BOARD_TOP + .32;
+    frame.position.y = BOARD_TOP + .26;
     frame.castShadow = true; frame.receiveShadow = true;
     boardGroup.add(frame);
   }
@@ -883,8 +884,33 @@
     face.position.set(best[1] - minC + .5, .014, best[0] - minR + .5);
     group.add(face);
 
+    // character rig: two legs at the front, two little arms at the sides
+    var limbMat = new T.MeshStandardMaterial({
+      color: new T.Color(pal.base).multiplyScalar(.80), roughness: .55, metalness: .02
+    });
+    var legGeo = new T.BoxGeometry(.15, .19, .15);
+    var armGeo = new T.BoxGeometry(.12, .17, .12);
+    var legs = [], arms = [];
+    var cxx = best[1] - minC + .5, czz = best[0] - minR + .5;
+    var bwP = maxC - minC + 1, bhP = maxR - minR + 1;
+    [-1, 1].forEach(function (sgn) {
+      var pivot = new T.Group();
+      pivot.position.set(clamp(cxx + sgn * .23, .13, bwP - .13), -PIECE_THICK, bhP - .11);
+      var m = new T.Mesh(legGeo, limbMat);
+      m.position.y = -.095; m.castShadow = true;
+      pivot.add(m); group.add(pivot); legs.push(pivot);
+    });
+    [-1, 1].forEach(function (sgn) {
+      var pivot = new T.Group();
+      pivot.position.set(sgn < 0 ? .02 : bwP - .02, -PIECE_THICK * .55, czz);
+      var m = new T.Mesh(armGeo, limbMat);
+      m.position.set(sgn * .055, -.07, 0); m.castShadow = true;
+      pivot.add(m); group.add(pivot); arms.push(pivot);
+    });
+
     var piece = {
       id: id, cells: cells, local: local, color: pal,
+      legs: legs, arms: arms, walkPhase: Math.random() * 6.28, limbScale: 1, bobY: 0, moving: false, speed: 0,
       minR: minR, minC: minC, maxR: maxR, maxC: maxC,
       bw: maxC - minC + 1, bh: maxR - minR + 1,
       group: group, block: block, face: face, faceMat: faceMat,
@@ -896,6 +922,24 @@
     return piece;
   }
 
+  function animateLimbs(p, dt) {
+    var target = (p.state === 'placed') ? 0 : 1;
+    p.limbScale += (target - p.limbScale) * Math.min(1, dt * 14);
+    var k = p.limbScale;
+    if (p.moving) p.walkPhase += dt * (9 + p.speed * 4);
+    else p.walkPhase += dt * 1.7;
+    var amp = p.moving ? .62 : .05;
+    p.legs[0].rotation.x = Math.sin(p.walkPhase) * amp;
+    p.legs[1].rotation.x = -Math.sin(p.walkPhase) * amp;
+    p.arms[0].rotation.z = .30 + Math.sin(p.walkPhase) * (p.moving ? .55 : .07);
+    p.arms[1].rotation.z = -.30 - Math.sin(p.walkPhase) * (p.moving ? .55 : .07);
+    p.legs.forEach(function (l) { l.scale.setScalar(k); l.visible = k > .03; });
+    p.arms.forEach(function (a) { a.scale.setScalar(k); a.visible = k > .03; });
+    p.bobY = p.moving
+      ? Math.abs(Math.sin(p.walkPhase)) * .045
+      : Math.sin(clock * 1.7 + p.bobPhase) * .012;
+  }
+
   function setMood(piece, mood) {
     if (piece.mood === mood) return;
     piece.mood = mood;
@@ -905,7 +949,8 @@
 
   /* ---------------- tray layout ---------------- */
   function layoutTray() {
-    var gap = .22, rowGap = .34, maxRowW = board.w + .50;
+    var gap = .22, rowGap = .30, maxRowW = board.w + .55;
+    var TSC = .78;
     var rows = [], cur = [], curW = 0;
     var ordered = pieces.filter(function (p) { return p.state === 'tray'; });
     // pack biggest first for a tidier look, keep stable order afterwards
@@ -915,30 +960,31 @@
       return a.id - b.id;
     });
     order.forEach(function (p) {
-      var wNeed = p.bw + (cur.length ? gap : 0);
-      if (curW + wNeed > maxRowW && cur.length) { rows.push(cur); cur = []; curW = 0; wNeed = p.bw; }
+      var wNeed = p.bw * TSC + (cur.length ? gap : 0);
+      if (curW + wNeed > maxRowW && cur.length) { rows.push(cur); cur = []; curW = 0; wNeed = p.bw * TSC; }
       cur.push(p); curW += wNeed;
     });
     if (cur.length) rows.push(cur);
 
     var z = board.h / 2 + 1.05;
     var rowHeights = rows.map(function (row) {
-      return row.reduce(function (m, p) { return Math.max(m, p.bh); }, 1);
+      return row.reduce(function (m, p) { return Math.max(m, p.bh * TSC); }, 1);
     });
     rows.forEach(function (row, ri) {
-      var rowW = row.reduce(function (s, p) { return s + p.bw; }, 0) + gap * (row.length - 1);
+      var rowW = row.reduce(function (s, p) { return s + p.bw * TSC; }, 0) + gap * (row.length - 1);
       var x = -rowW / 2;
       var rowH = rowHeights[ri];
       row.forEach(function (p) {
         var px = x;
-        var pz = z + (rowH - p.bh) / 2;
+        var pz = z + (rowH - p.bh * TSC) / 2;
         p.trayPos.set(px, 0, pz);
         p.trayBaseY = TRAY_Y;
+        p.trayScale = TSC;
         if (p.state === 'tray') {
           p.group.position.set(px, p.trayBaseY, pz);
-          p.group.scale.setScalar(1);
+          p.group.scale.setScalar(TSC);
         }
-        x += p.bw + gap;
+        x += p.bw * TSC + gap;
       });
       z += rowH + rowGap;
     });
@@ -1016,7 +1062,7 @@
       mx = 0;
       for (var j = 0; j < 8; j++) {
         var v = corners[j].clone().project(camera);
-        mx = Math.max(mx, Math.abs(v.x) / .96, Math.abs(v.y) / .84);
+        mx = Math.max(mx, Math.abs(v.x) / .995, Math.abs(v.y) / .86);
       }
       if (Math.abs(mx - 1) < .004) break;
       d *= mx;
@@ -1025,7 +1071,7 @@
     camera.lookAt(center);
     camera.updateMatrixWorld(true);
     // nudge the framing up so the board is not crowded by the bottom bar
-    var upv = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-.85);
+    var upv = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(-1.55);
     camera.position.add(upv);
     camera.lookAt(center.clone().add(upv));
     camera.updateMatrixWorld(true);
@@ -1157,13 +1203,16 @@
     var startY = piece.group.position.y;
     var startX = piece.group.position.x, startZ = piece.group.position.z;
     Sfx.place(); buzz(12);
+    var runDist = Math.hypot(wp.x - startX, wp.z - startZ);
+    piece.moving = true; piece.speed = 2;
     tween({
-      dur: .13, ease: function (t) { return t * t; },
+      dur: clamp(runDist * .055, .12, .34), ease: easeInOut,
       update: function (k) {
         piece.group.position.set(lerp(startX, wp.x, k), lerp(startY, PLACED_Y, k), lerp(startZ, wp.z, k));
-        piece.group.scale.setScalar(lerp(1.06, 1, k));
+        piece.group.scale.setScalar(lerp(1.0, 1, k));
       },
       done: function () {
+        piece.moving = false; piece.speed = 0;
         setMood(piece, 'happy');
         tween({
           dur: .26, ease: easeOutElastic,
@@ -1186,13 +1235,14 @@
     var p0 = piece.group.position.clone();
     var tp = piece.trayPos;
     setMood(piece, 'sad');
+    piece.moving = true; piece.speed = 2;
     tween({
-      dur: .28, ease: easeInOut,
+      dur: clamp(Math.hypot(tp.x - p0.x, tp.z - p0.z) * .05, .18, .32), ease: easeInOut,
       update: function (k) {
         piece.group.position.set(lerp(p0.x, tp.x, k), lerp(p0.y, piece.trayBaseY, k), lerp(p0.z, tp.z, k));
-        piece.group.scale.setScalar(lerp(1.06, 1, k));
+        piece.group.scale.setScalar(lerp(1.0, piece.trayScale || 1, k));
       },
-      done: function () { setTimeout(function () { if (piece.state === 'tray') setMood(piece, 'idle'); }, 700); }
+      done: function () { piece.moving = false; piece.speed = 0; setTimeout(function () { if (piece.state === 'tray') setMood(piece, 'idle'); }, 700); }
     });
   }
 
@@ -1303,6 +1353,7 @@
   var plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   var drag = null;
   var selected = null;
+  var dtFrame = .016;
 
   function pointerBoard(ev) {
     var rect = canvas.getBoundingClientRect();
@@ -1338,11 +1389,12 @@
       moved: 0, t0: performance.now(), pid: ev.pointerId, target: null
     };
     if (piece) {
+      piece.moving = false; piece.speed = 0;
       piece.group.position.y = LIFT_Y;
-      piece.group.scale.setScalar(1.06);
+      piece.group.scale.setScalar(1.0);
       setMood(piece, 'lift');
       Sfx.pick(); buzz(6);
-      if (selected && selected !== piece) { selected.group.position.y = selected.trayBaseY; selected.group.scale.setScalar(1); setMood(selected, 'idle'); }
+      if (selected && selected !== piece) { selected.group.position.y = selected.trayBaseY; selected.group.scale.setScalar(selected.trayScale || 1); setMood(selected, 'idle'); }
       selected = null;
       try { canvas.setPointerCapture(ev.pointerId); } catch (e) { }
     }
@@ -1353,7 +1405,10 @@
     var b = pointerBoard(ev);
     if (!b) return;
     var dx = b.x - drag.startBoard.x, dz = b.z - drag.startBoard.z;
-    drag.moved = Math.max(drag.moved, Math.hypot(dx, dz));
+    var stepLen = Math.hypot(dx, dz);
+    drag.moved = Math.max(drag.moved, stepLen);
+    drag.piece.speed = Math.min(3, stepLen / Math.max(dtFrame, .016));
+    drag.piece.moving = drag.moved > .04;
     var p = drag.piece;
     p.group.position.x = drag.startPos.x + dx;
     p.group.position.z = drag.startPos.z + dz;
@@ -1389,7 +1444,7 @@
       // tap-select: lift and wait for a board tap
       selected = p;
       p.group.position.set(p.trayPos.x, LIFT_Y, p.trayPos.z);
-      p.group.scale.setScalar(1.06);
+      p.group.scale.setScalar(1.0);
       setMood(p, 'lift');
       say('Now tap a square on the board.', false);
       return;
@@ -1416,7 +1471,7 @@
       Sfx.nope(); buzz(24);
       say('That does not fit there.', true);
       p.group.position.y = LIFT_Y;
-      setTimeout(function () { if (p.state === 'tray') { p.group.position.y = p.trayBaseY; p.group.scale.setScalar(1); setMood(p, 'idle'); } }, 220);
+      setTimeout(function () { if (p.state === 'tray') { p.group.position.y = p.trayBaseY; p.group.scale.setScalar(p.trayScale || 1); setMood(p, 'idle'); } }, 220);
       selected = null;
     }
   }
@@ -1520,14 +1575,16 @@
   var clock = 0;
   function frame(now) {
     var dt = Math.min(.05, (now - last) / 1000);
+    dtFrame = dt;
     last = now; clock += dt;
     updateTweens(dt);
     updateBursts(dt);
     // idle bob for tray pieces
     if (playing && !paused) {
       pieces.forEach(function (p) {
+        animateLimbs(p, dt);
         if (p.state === 'tray' && p !== (drag && drag.piece) && p !== selected) {
-          p.group.position.y = p.trayBaseY + Math.sin(clock * 2 + p.bobPhase) * .018;
+          p.group.position.y = p.trayBaseY + p.bobY;
         }
       });
     }

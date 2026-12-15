@@ -439,11 +439,11 @@
 
   function groundTexture() {
     var S = 256, c = mkCanvas(S, S), x = c.getContext('2d');
-    x.fillStyle = '#d3ecdd'; x.fillRect(0, 0, S, S);
+    x.fillStyle = '#ccf0d8'; x.fillRect(0, 0, S, S);
     var n = 2, cs = S / n;
     for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
       var alt = (i + j) % 2 === 0;
-      x.fillStyle = alt ? '#d9efe2' : '#cde8d6';
+      x.fillStyle = alt ? '#d2f2dd' : '#c3e7cf';
       x.fillRect(i * cs, j * cs, cs, cs);
       x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 2.5;
       x.strokeRect(i * cs + 1.2, j * cs + 1.2, cs - 2.4, cs - 2.4);
@@ -459,7 +459,7 @@
   function woodTexture() {
     var W = 256, H = 256, c = mkCanvas(W, H), x = c.getContext('2d');
     var g = x.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#d59a5e'); g.addColorStop(.5, '#c98a4f'); g.addColorStop(1, '#bb7a41');
+    g.addColorStop(0, '#f0a860'); g.addColorStop(.5, '#e0964e'); g.addColorStop(1, '#cf8640');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     for (var i = 0; i < 90; i++) {
       var y = Math.random() * H;
@@ -484,9 +484,9 @@
     x.fillStyle = '#fbf3e2'; x.fillRect(0, 0, c.width, c.height);
     for (var r = 0; r < h; r++) for (var cc = 0; cc < w; cc++) {
       var px = cc * cell, py = r * cell;
-      var shade = ((r + cc) % 2 === 0) ? '#fdf6e6' : '#f3e6cd';
+      var shade = ((r + cc) % 2 === 0) ? '#fff8d9' : '#faeec4';
       x.fillStyle = shade; x.fillRect(px, py, cell, cell);
-      x.strokeStyle = 'rgba(186,152,106,.85)'; x.lineWidth = 2;
+      x.strokeStyle = 'rgba(203,170,120,.75)'; x.lineWidth = 2;
       x.strokeRect(px + .7, py + .7, cell - 1.4, cell - 1.4);
     }
     // inner shadow so the tray looks recessed
@@ -612,13 +612,20 @@
   fill.position.set(8, 6, -10);
   scene.add(fill);
 
+  var FLOOR_Y = -0.62;          // floor the board and the tray blocks rest on
+  var BOARD_TOP = -0.20;        // top of the wooden slab
+  var SURF_Y = -0.19;           // playing surface inside the tray
+  var PIECE_THICK = 0.36;
+  var PLACED_Y = SURF_Y + PIECE_THICK;
+  var LIFT_Y = PLACED_Y + PIECE_THICK + 0.02;
+  var TRAY_Y = FLOOR_Y + PIECE_THICK;
   var groundTex = groundTexture();
   var ground = new T.Mesh(
     new T.PlaneGeometry(160, 160),
     new T.MeshStandardMaterial({ map: groundTex, roughness: .95, metalness: 0 })
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.34;
+  ground.position.y = FLOOR_Y;
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -678,20 +685,27 @@
     return shape;
   }
 
-  var PIECE_THICK = .74;
   function pieceGeometry(cells) {
     var minC = 1e9, minR = 1e9;
     cells.forEach(function (p) { minC = Math.min(minC, p[1]); minR = Math.min(minR, p[0]); });
     var local = cells.map(function (p) { return [p[0] - minR, p[1] - minC]; });
+    var bw = 0, bh = 0;
+    local.forEach(function (p) { bw = Math.max(bw, p[1] + 1); bh = Math.max(bh, p[0] + 1); });
     var loop = outlineLoop(local);
-    var shape = roundedShape(loop, .17);
+    // inset the footprint so the bevelled edge stays inside its cells: no two blocks can touch
+    var inset = .055;
+    loop = loop.map(function (p) {
+      return [p[0] * (bw - inset * 2) / bw + inset, p[1] * (bh - inset * 2) / bh + inset];
+    });
+    var shape = roundedShape(loop, .14);
     if (!shape) return null;
+    var bev = .05;
     var geo = new T.ExtrudeGeometry(shape, {
-      depth: PIECE_THICK - .18, bevelEnabled: true, bevelThickness: .09, bevelSize: .085,
-      bevelSegments: 3, curveSegments: 5
+      depth: PIECE_THICK - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev,
+      bevelSegments: 2, curveSegments: 5
     });
     geo.rotateX(Math.PI / 2);
-    geo.translate(0, -0.09, 0);
+    geo.translate(0, -bev, 0);
     geo.computeVertexNormals();
     return { geo: geo, minR: minR, minC: minC };
   }
@@ -715,10 +729,10 @@
     var wood = woodTexture();
     // solid slab under the frame
     var slab = new T.Mesh(
-      new T.BoxGeometry(w + .9, .34, h + .9),
-      new T.MeshStandardMaterial({ map: wood, color: '#d9a268', roughness: .74, metalness: .04 })
+      new T.BoxGeometry(w + .9, BOARD_TOP - FLOOR_Y, h + .9),
+      new T.MeshStandardMaterial({ map: wood, color: '#ffe9cf', roughness: .74, metalness: .04 })
     );
-    slab.position.set(0, -.34, 0);
+    slab.position.set(0, (BOARD_TOP + FLOOR_Y) / 2, 0);
     slab.castShadow = true; slab.receiveShadow = true;
     boardGroup.add(slab);
 
@@ -729,7 +743,7 @@
       new T.MeshStandardMaterial({ map: boardTex, roughness: .88, metalness: 0 })
     );
     surf.rotation.x = -Math.PI / 2;
-    surf.position.set(0, -.062, 0);
+    surf.position.set(0, SURF_Y, 0);
     surf.receiveShadow = true;
     boardGroup.add(surf);
 
@@ -749,10 +763,10 @@
     hole.lineTo(-iw + rIn, ih); hole.quadraticCurveTo(-iw, ih, -iw, ih - rIn);
     hole.lineTo(-iw, -ih + rIn); hole.quadraticCurveTo(-iw, -ih, -iw + rIn, -ih);
     outer.holes.push(hole);
-    var frameGeo = new T.ExtrudeGeometry(outer, { depth: .30, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2, curveSegments: 6 });
+    var frameGeo = new T.ExtrudeGeometry(outer, { depth: .32, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2, curveSegments: 6 });
     frameGeo.rotateX(-Math.PI / 2);
-    var frame = new T.Mesh(frameGeo, new T.MeshStandardMaterial({ map: wood, color: '#e0a970', roughness: .62, metalness: .05 }));
-    frame.position.y = .02;
+    var frame = new T.Mesh(frameGeo, new T.MeshStandardMaterial({ map: wood, color: '#ffe4c4', roughness: .66, metalness: .04 }));
+    frame.position.y = BOARD_TOP + .32;
     frame.castShadow = true; frame.receiveShadow = true;
     boardGroup.add(frame);
   }
@@ -817,16 +831,16 @@
 
   /* ---------------- pieces ---------------- */
   var PALETTE = [
-    { base: '#35c3ad', light: '#63d9c6' },
-    { base: '#f4679a', light: '#ff92b6' },
-    { base: '#f7a23b', light: '#ffbe6d' },
-    { base: '#8b6de8', light: '#ab93f2' },
-    { base: '#8fd14f', light: '#b0e076' },
-    { base: '#4fb3e8', light: '#7fcaf3' },
-    { base: '#ef6f61', light: '#f89486' },
-    { base: '#f2c53d', light: '#f9d971' },
-    { base: '#57c98b', light: '#82dba8' },
-    { base: '#b98ae8', light: '#cfabf0' }
+    { base: '#3ec6b2', light: '#6fdcca' },
+    { base: '#fd66ad', light: '#ff96c8' },
+    { base: '#f0a050', light: '#ffbf85' },
+    { base: '#8269d8', light: '#a692ea' },
+    { base: '#a8d94a', light: '#c6e87c' },
+    { base: '#5cb8e6', light: '#8ed0f2' },
+    { base: '#ef7568', light: '#f9a094' },
+    { base: '#f3c845', light: '#f9dc7d' },
+    { base: '#5fca8f', light: '#8eddb2' },
+    { base: '#b493e8', light: '#cdb6f2' }
   ];
 
   var pieces = [];
@@ -846,9 +860,9 @@
 
     var group = new T.Group();
     var mat = new T.MeshPhysicalMaterial({
-      color: pal.base, roughness: .38, metalness: .03,
-      clearcoat: .45, clearcoatRoughness: .35,
-      emissive: new T.Color(pal.base).multiplyScalar(.06)
+      color: pal.base, roughness: .52, metalness: .02,
+      clearcoat: .18, clearcoatRoughness: .55,
+      emissive: new T.Color(pal.base).multiplyScalar(.05)
     });
     var block = new T.Mesh(g.geo, mat);
     block.castShadow = true; block.receiveShadow = true;
@@ -866,7 +880,7 @@
     var faceMat = new T.MeshBasicMaterial({ map: faceTexture('idle'), transparent: true, depthWrite: false, opacity: .98 });
     var face = new T.Mesh(new T.PlaneGeometry(.94, .94), faceMat);
     face.rotation.x = -Math.PI / 2;
-    face.position.set(best[1] - minC + .5, .012, best[0] - minR + .5);
+    face.position.set(best[1] - minC + .5, .014, best[0] - minR + .5);
     group.add(face);
 
     var piece = {
@@ -919,7 +933,7 @@
         var px = x;
         var pz = z + (rowH - p.bh) / 2;
         p.trayPos.set(px, 0, pz);
-        p.trayBaseY = .04;
+        p.trayBaseY = TRAY_Y;
         if (p.state === 'tray') {
           p.group.position.set(px, p.trayBaseY, pz);
           p.group.scale.setScalar(1);
@@ -940,7 +954,7 @@
         map: tileTex, transparent: true, opacity: .5, depthWrite: false, color: '#ffffff'
       }));
       m.rotation.x = -Math.PI / 2;
-      m.position.y = .015;
+      m.position.y = SURF_Y + .012;
       m.visible = false;
       world.add(m);
       hiPool[i] = m;
@@ -952,7 +966,7 @@
     cells.forEach(function (c, i) {
       var m = hiTile(i);
       var w = cellToWorld(c[0], c[1]);
-      m.position.set(w.x, .015, w.z);
+      m.position.set(w.x, SURF_Y + .012, w.z);
       m.material.color.set(valid ? '#7fe3c8' : '#ff8a80');
       m.material.opacity = valid ? .62 : .5;
       m.visible = true;
@@ -1144,21 +1158,21 @@
     var startX = piece.group.position.x, startZ = piece.group.position.z;
     Sfx.place(); buzz(12);
     tween({
-      dur: .17, ease: easeOutCubic,
+      dur: .13, ease: function (t) { return t * t; },
       update: function (k) {
-        piece.group.position.set(lerp(startX, wp.x, k), lerp(startY, 0, k), lerp(startZ, wp.z, k));
+        piece.group.position.set(lerp(startX, wp.x, k), lerp(startY, PLACED_Y, k), lerp(startZ, wp.z, k));
         piece.group.scale.setScalar(lerp(1.06, 1, k));
       },
       done: function () {
         setMood(piece, 'happy');
         tween({
-          dur: .34, ease: easeOutElastic,
+          dur: .26, ease: easeOutElastic,
           update: function (k) {
-            piece.group.scale.set(1 + (1 - k) * .06, .84 + k * .16, 1 + (1 - k) * .06);
+            piece.group.scale.set(1 + (1 - k) * .05, .88 + k * .12, 1 + (1 - k) * .05);
           },
-          done: function () { piece.group.scale.setScalar(1); setTimeout(function () { if (piece.state === 'placed') setMood(piece, 'idle'); }, 900); }
+          done: function () { piece.group.scale.setScalar(1); setTimeout(function () { if (piece.state === 'placed') setMood(piece, 'idle'); }, 800); }
         });
-        spawnBurst({ x: wp.x + piece.bw / 2, y: .06, z: wp.z + piece.bh / 2, color: piece.color.light, count: 10, speed: 1.1, up: 1.1, size: .16, life: .5 });
+        spawnBurst({ x: wp.x + piece.bw / 2, y: SURF_Y + .06, z: wp.z + piece.bh / 2, color: piece.color.light, count: 10, speed: 1.1, up: 1.1, size: .16, life: .5 });
       }
     });
     undoStack.push({ piece: piece, fromTray: fromTray, cells: cells });
@@ -1214,20 +1228,19 @@
     // wave bounce across the board
     pieces.forEach(function (p, i) {
       setTimeout(function () {
-        var baseY = 0;
         tween({
           dur: .42, ease: easeOutBack,
-          update: function (k) { p.group.position.y = baseY + Math.sin(k * Math.PI) * .34; },
-          done: function () { p.group.position.y = 0; setMood(p, 'happy'); }
+          update: function (k) { p.group.position.y = PLACED_Y + Math.sin(k * Math.PI) * .26; },
+          done: function () { p.group.position.y = PLACED_Y; setMood(p, 'happy'); }
         });
         var wp = p.group.position;
-        spawnBurst({ x: wp.x + p.bw / 2, y: .1, z: wp.z + p.bh / 2, color: p.color.light, count: 14, speed: 1.7, up: 2.4, size: .2, life: .9 });
+        spawnBurst({ x: wp.x + p.bw / 2, y: SURF_Y + .1, z: wp.z + p.bh / 2, color: p.color.light, count: 14, speed: 1.7, up: 2.4, size: .2, life: .9 });
       }, 70 * i);
     });
     for (var b = 0; b < 5; b++) {
       setTimeout(function () {
         spawnBurst({
-          x: rnd(-board.w / 2, board.w / 2), y: rnd(.2, 1.2), z: rnd(-board.h / 2, board.h / 2),
+          x: rnd(-board.w / 2, board.w / 2), y: rnd(.1, 1.0), z: rnd(-board.h / 2, board.h / 2),
           color: PALETTE[Math.floor(rnd(0, PALETTE.length))].light,
           count: 16, speed: 2.4, up: 3.2, size: .19, life: 1.4, gravity: 4.4
         });
@@ -1325,7 +1338,7 @@
       moved: 0, t0: performance.now(), pid: ev.pointerId, target: null
     };
     if (piece) {
-      piece.group.position.y = .3;
+      piece.group.position.y = LIFT_Y;
       piece.group.scale.setScalar(1.06);
       setMood(piece, 'lift');
       Sfx.pick(); buzz(6);
@@ -1375,7 +1388,7 @@
     if (quick) {
       // tap-select: lift and wait for a board tap
       selected = p;
-      p.group.position.set(p.trayPos.x, .3, p.trayPos.z);
+      p.group.position.set(p.trayPos.x, LIFT_Y, p.trayPos.z);
       p.group.scale.setScalar(1.06);
       setMood(p, 'lift');
       say('Now tap a square on the board.', false);
@@ -1402,7 +1415,7 @@
     } else {
       Sfx.nope(); buzz(24);
       say('That does not fit there.', true);
-      p.group.position.y = .3;
+      p.group.position.y = LIFT_Y;
       setTimeout(function () { if (p.state === 'tray') { p.group.position.y = p.trayBaseY; p.group.scale.setScalar(1); setMood(p, 'idle'); } }, 220);
       selected = null;
     }
@@ -1514,7 +1527,7 @@
     if (playing && !paused) {
       pieces.forEach(function (p) {
         if (p.state === 'tray' && p !== (drag && drag.piece) && p !== selected) {
-          p.group.position.y = p.trayBaseY + Math.sin(clock * 2 + p.bobPhase) * .025;
+          p.group.position.y = p.trayBaseY + Math.sin(clock * 2 + p.bobPhase) * .018;
         }
       });
     }

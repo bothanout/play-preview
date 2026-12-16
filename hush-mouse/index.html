@@ -134,7 +134,7 @@
   .title-lockup h1{margin:0; font-size:40px; line-height:.94; letter-spacing:-1.4px; font-weight:900;
     color:var(--ink); text-shadow:0 2px 0 rgba(255,255,255,.75), 0 5px 0 rgba(180,140,96,.22);}
   .title-lockup .sub{margin:8px 0 0; font-size:13.5px; font-weight:800; color:#8A6A4C; letter-spacing:.3px;}
-  .tiny{font-size:12px; color:#9B7B5A; margin:20px 0 0; font-weight:700;}
+  .tiny{font-size:12px; color:#9B7B5A; margin:36px 0 0; font-weight:700;}
   .pill{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px;
     background:rgba(242,166,60,.20); border:1.5px dashed rgba(160,100,20,.28);
     color:#7A4E10; font-size:11.5px; font-weight:900; letter-spacing:1.1px; text-transform:uppercase;}
@@ -5299,6 +5299,42 @@ void main() {
     return cv;
   }
 
+  function floorTex() {
+    return (g, w, h) => {
+      g.fillStyle = '#4A3A33'; g.fillRect(0, 0, w, h);
+      const r = mulberry(303);
+      const planks = 6, ph = h / planks;
+      for (let i = 0; i < planks; i++) {
+        const b = 0.55 + r() * 0.5;
+        const rr = Math.round(74 * b + 26), gg2 = Math.round(56 * b + 20), bb = Math.round(46 * b + 18);
+        g.fillStyle = 'rgb(' + rr + ',' + gg2 + ',' + bb + ')';
+        g.fillRect(0, i * ph, w, ph - 2);
+        for (let k = 0; k < 24; k++) {
+          g.strokeStyle = 'rgba(20,12,10,' + (0.05 + r() * 0.11) + ')';
+          g.lineWidth = 1 + r() * 2;
+          const y = i * ph + r() * ph;
+          g.beginPath(); g.moveTo(0, y);
+          g.bezierCurveTo(w * 0.3, y + (r() - 0.5) * 10, w * 0.7, y + (r() - 0.5) * 10, w, y + (r() - 0.5) * 6);
+          g.stroke();
+        }
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, i * ph + ph - 2, w, 2);
+      }
+      grain(g, w, h, 14, 31);
+    };
+  }
+
+  function paneTex() {
+    return (g, w, h) => {
+      const lg = g.createLinearGradient(0, 0, 0, h);
+      lg.addColorStop(0, '#E6EEFF'); lg.addColorStop(0.5, '#AFC8F5'); lg.addColorStop(1, '#7E99CB');
+      g.fillStyle = lg; g.fillRect(0, 0, w, h);
+      const rg = g.createRadialGradient(w * 0.6, h * 0.26, 2, w * 0.6, h * 0.26, w * 0.4);
+      rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    };
+  }
+
+  /* --- */
   /* ------------------------------------------------------------ environment */
   let pmrem = null, envRT = null;
   function buildEnvironment() {
@@ -5324,13 +5360,16 @@ void main() {
   scene.add(sky);
 
   // lights: hemisphere warm/cool + warm key + cool rim, no shadow maps anywhere
-  const hemi = new T.HemisphereLight(0xB9A8E8, 0x2A1B3A, 1.15);
+  const hemi = new T.HemisphereLight(0xA99BD8, 0x241731, 0.62);
   scene.add(hemi);
-  const key = new T.DirectionalLight(0xFFD9A0, 2.5);
-  key.position.set(3.4, 7.5, 5.2);
+  const key = new T.DirectionalLight(0xFFD9A0, 1.35);   // warm, lamp side
+  key.position.set(-4.2, 5.5, 4.6);
   scene.add(key);
-  const rim = new T.DirectionalLight(0x9FC4FF, 1.5);
-  rim.position.set(-5.5, 4.2, -6.0);
+  const moon = new T.DirectionalLight(0x9CC0FF, 1.45);  // cold, through the window
+  moon.position.set(-7.5, 4.2, -6.5);
+  scene.add(moon);
+  const rim = new T.DirectionalLight(0x8FB4FF, 0.55);
+  rim.position.set(5.5, 3.2, -6.0);
   scene.add(rim);
   const goalLight = new T.PointLight(0xFFC070, 6.0, 7, 2);
   scene.add(goalLight);
@@ -5486,6 +5525,74 @@ void main() {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('z', 64, 66);
   });
+
+  /* ------------------------------------------------------------------ room */
+  function buildRoom(g) {
+    const R = World.room;
+    while (R.children.length) R.remove(R.children[0]);
+
+    const ft = tex('floor', 1024, 1024, floorTex());
+    ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(7, 7);
+    const floor = new T.Mesh(new T.PlaneGeometry(90, 90), mat(new T.MeshStandardMaterial({ map: ft, roughness: 0.96, color: 0xA6958A })));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -1.5;
+    R.add(floor);
+
+    const skirt = new T.Mesh(new T.BoxGeometry(g.w + 1.15, 1.55, g.h + 1.15), mat(new T.MeshStandardMaterial({ color: 0x30243C, roughness: 1 })));
+    skirt.position.set(0, -0.92, 0);
+    R.add(skirt);
+
+    const win = new T.Group();
+    const pane = new T.Mesh(new T.PlaneGeometry(2.2, 2.8), mat(new T.MeshBasicMaterial({ map: tex('pane', 512, 512, paneTex()), color: 0x8FA6CE })));
+    win.add(pane);
+    const frameM = mat(new T.MeshStandardMaterial({ color: 0x241C2E, roughness: 0.9 }));
+    const barH1 = new T.Mesh(new T.BoxGeometry(2.55, 0.22, 0.26), frameM); barH1.position.y = 1.46; win.add(barH1);
+    const barH2 = new T.Mesh(new T.BoxGeometry(2.55, 0.22, 0.26), frameM); barH2.position.y = -1.46; win.add(barH2);
+    const barV1 = new T.Mesh(new T.BoxGeometry(0.22, 3.1, 0.26), frameM); barV1.position.x = -1.18; win.add(barV1);
+    const barV2 = new T.Mesh(new T.BoxGeometry(0.22, 3.1, 0.26), frameM); barV2.position.x = 1.18; win.add(barV2);
+    const mullV = new T.Mesh(new T.BoxGeometry(0.1, 2.8, 0.18), frameM); win.add(mullV);
+    const mullH = new T.Mesh(new T.BoxGeometry(2.2, 0.1, 0.18), frameM); win.add(mullH);
+    win.position.set(-g.w / 2 - 2.1, 2.55, -(g.h / 2) - 3.1);
+    win.rotation.y = 0.62;
+    R.add(win);
+
+    const beam = new T.Mesh(new T.PlaneGeometry(3.6, 8.2), mat(new T.MeshBasicMaterial({
+      map: tex('beam', 256, 256, radialTex('rgba(186,214,255,0.55)', 'rgba(150,190,255,0.04)')),
+      transparent: true, opacity: 0.085, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide
+    })));
+    beam.position.set(-g.w / 2 - 0.9, 0.5, -(g.h / 2) - 1.5);
+    beam.rotation.set(-0.62, 0.42, 0.08);
+    R.add(beam);
+
+    const lamp = new T.Group();
+    const tableM = mat(new T.MeshStandardMaterial({ map: tex('wood2', 512, 512, woodTex()), roughness: 0.9 }));
+    const top = new T.Mesh(new T.CylinderGeometry(0.78, 0.78, 0.12, 24), tableM); top.position.y = 0.62; lamp.add(top);
+    const stem = new T.Mesh(new T.CylinderGeometry(0.1, 0.15, 0.72, 12), tableM); stem.position.y = 0.26; lamp.add(stem);
+    const foot = new T.Mesh(new T.CylinderGeometry(0.3, 0.36, 0.08, 18), mat(new T.MeshStandardMaterial({ color: 0x39282A, roughness: 0.6 }))); foot.position.y = 0.72; lamp.add(foot);
+    const shade = new T.Mesh(new T.CylinderGeometry(0.33, 0.56, 0.62, 22, 1, true), mat(new T.MeshStandardMaterial({
+      color: 0xE8C79A, roughness: 0.9, side: T.DoubleSide, emissive: 0xFF9A45, emissiveIntensity: 0.3
+    })));
+    shade.position.y = 1.12; lamp.add(shade);
+    const bulb = new T.Mesh(new T.SphereGeometry(0.13, 12, 10), mat(new T.MeshBasicMaterial({ color: 0xFFDCA8 })));
+    bulb.position.y = 1.02; lamp.add(bulb);
+    lamp.position.set(-g.w / 2 - 1.05, 0, g.h / 2 + 0.95);
+    R.add(lamp);
+    const lampLight = new T.PointLight(0xFFB166, 26, 16, 2);
+    lampLight.position.set(-g.w / 2 - 1.05, 1.2, g.h / 2 + 0.95);
+    R.add(lampLight);
+
+    for (let i = 0; i < 10; i++) {
+      const sm = mat(new T.SpriteMaterial({
+        map: tex('mote', 128, 128, radialTex('rgba(255,240,214,0.9)', 'rgba(255,230,200,0.04)')),
+        transparent: true, opacity: 0.2, depthWrite: false
+      }));
+      const sp = new T.Sprite(sm);
+      sp.scale.setScalar(rand(0.06, 0.15));
+      sp.position.set(rand(-g.w / 2 - 1.6, g.w / 2 + 1.6), rand(0.25, 2.4), rand(-g.h / 2 - 1.2, g.h / 2 + 1.2));
+      sp.userData.drift = rand(0.05, 0.15);
+      sp.userData.phase = rand(0, 6.28);
+      R.add(sp);
+    }
+  }
 
   /* ----------------------------------------------------------------- mouse */
   const MOUSE = { group: new T.Group(), body: null, head: null, earL: null, earR: null, tail: null, eyeL: null, eyeR: null, pupilL: null, pupilR: null, legs: [], mood: 'calm', blink: 0 };
@@ -5815,11 +5922,13 @@ void main() {
 
   /* ------------------------------------------------------------------ world */
   const World = {
-    quilt: new T.Group(), mats: [], texKeys: new Set(), lv: null, grid: null,
+    quilt: new T.Group(), room: new T.Group(), mats: [], texKeys: new Set(), lv: null, grid: null,
+    patchByCell: new Map(), badgeByCell: new Map(),
     patchMeshes: [], badges: [], cushionMeshes: new Map(), cheese: null, cat: null,
     liftHeight: 0.6, boardPts: []
   };
   scene.add(World.quilt);
+  scene.add(World.room);
 
   function cellWorld(g, x, y, out) {
     out = out || new T.Vector3();
@@ -5833,6 +5942,9 @@ void main() {
     World.patchMeshes.length = 0;
     World.badges.length = 0;
     World.cushionMeshes.clear();
+    World.patchByCell.clear();
+    World.badgeByCell.clear();
+    while (World.room.children.length) World.room.remove(World.room.children[0]);
     World.mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
     World.mats.length = 0;
     World.quilt.traverse((o) => {
@@ -5878,6 +5990,7 @@ void main() {
       patch.position.y = rand(-0.008, 0.008);
       World.quilt.add(patch);
       World.patchMeshes.push(patch);
+      World.patchByCell.set(i, patch);
 
       if (c.cost > 0) {
         const badge = new T.Mesh(BADGE_GEO, badgeMaterial(c.cost));
@@ -5885,6 +5998,7 @@ void main() {
         badge.position.set(pos.x, 0.215, pos.z + 0.02);
         World.quilt.add(badge);
         World.badges.push(badge);
+        World.badgeByCell.set(i, badge);
       }
       if (c.ch === 'B') {
         const bk = buildBook();
@@ -5922,6 +6036,7 @@ void main() {
     const startPos = cellWorldFromIndex(g, g.start, new T.Vector3());
     pts.push(new T.Vector3(startPos.x, startPos.y + 0.35, startPos.z));
     pts.push(new T.Vector3(0, 0.5, -(g.h / 2) - 1.1));
+    pts.push(new T.Vector3(-g.w / 2 - 1.05, 1.35, g.h / 2 + 0.95));
     World.boardPts = pts;
 
     // giant + bed dressing sized to the board
@@ -5945,6 +6060,9 @@ void main() {
     GIANT.group.add(fold);
     setGiantMood('sleep');
 
+    // room: floor, window with cold moonlight, lamp with warm light
+    buildRoom(g);
+
     // mouse
     buildMouse();
     MOUSE.group.scale.setScalar(1.34);
@@ -5957,6 +6075,16 @@ void main() {
     Zzz.items.forEach((it) => { it.t = rand(0, 3); });
   }
 
+  function pressPatch(cell, on) {
+    const m = World.patchByCell.get(cell);
+    if (m) {
+      m.userData.sinkTarget = on ? -0.024 : 0;
+      m.userData.darkTarget = on ? 0.82 : 1;
+    }
+    const b = World.badgeByCell.get(cell);
+    if (b) b.visible = !on;
+  }
+
   function setGiantMood(mood) {
     if (GIANT.mood === mood) return;
     GIANT.mood = mood;
@@ -5965,10 +6093,10 @@ void main() {
 
   function viewState(mode) {
     const g = World.grid;
-    let elev = 40, fov = 36, margin = 1.04;
-    if (mode === 'title') { elev = 45; fov = 38; margin = 1.0; }
-    if (mode === 'play') { elev = 40; fov = 36; margin = 1.0; }
-    if (mode === 'win') { elev = 33; fov = 34; margin = 1.08; }
+    let elev = 44, fov = 38, margin = 1.10;
+    if (mode === 'title') { elev = 47; fov = 40; margin = 1.04; }
+    if (mode === 'play') { elev = 44; fov = 38; margin = 1.10; }
+    if (mode === 'win') { elev = 36; fov = 36; margin = 1.10; }
     const pts = World.boardPts.slice();
     if (mode === 'title') pts.push(new T.Vector3(0, 2.9, -(g.h / 2) - 2.6));
     if (mode === 'win' && World.cheese) {
@@ -5982,7 +6110,7 @@ void main() {
   /* --------------------------------------------------------------- game state */
   const G = {
     level: 1, lv: null, grid: null, sol: null,
-    cell: 0, visited: new Set(), noise: 0, puffsUsed: 0, puffsLeft: 0,
+    cell: 0, visited: new Set(), paid: new Set(), noise: 0, puffsUsed: 0, puffsLeft: 0,
     cushions: new Set(), history: [],
     phase: 'title', walk: null, queue: [], crumbsGot: 0,
     winAt: 0, loseAt: 0, hintT: 0, hintCell: -1, hintKind: '', snackT: 0, hints: 3,
@@ -6006,6 +6134,7 @@ void main() {
     G.grid = g;
     G.cell = g.start;
     G.visited = new Set([g.start]);
+    G.paid = new Set();
     G.noise = 0;
     G.puffsUsed = 0;
     G.puffsLeft = lv.puffs;
@@ -6209,9 +6338,12 @@ void main() {
     G.walk = null;
     G.cell = next;
     G.visited.add(next);
-    const cost = G.cushions.has(next) ? 0 : c.cost;
+    const cellCost = G.cushions.has(next) ? 0 : c.cost;
+    const firstPay = cellCost > 0 && !G.paid.has(next);
+    const cost = firstPay ? cellCost : 0;
     G.noise += cost;
-    G.history.push({ kind: 'step', cell: next, cost });
+    if (firstPay) { G.paid.add(next); pressPatch(next, true); }
+    G.history.push({ kind: 'step', cell: next, cost, firstPay });
     if (c.crumb) { G.crumbsGot++; c.crumb = false; Sfx.squeak(); }
     const pos = cellWorldFromIndex(g, next, new T.Vector3());
     Sfx.step(cost);
@@ -6288,6 +6420,7 @@ void main() {
       const prev = G.history.length ? G.history[G.history.length - 1].cell : g.start;
       G.cell = prev;
       G.noise = Math.max(0, G.noise - last.cost);
+      if (last.firstPay) { G.paid.delete(last.cell); pressPatch(last.cell, false); }
       const c = g.cells[last.cell];
       if (c.ch === '*') { } // crumbs are not restored; keep it simple and honest in the hint text
       MOUSE.group.position.copy(cellWorldFromIndex(g, prev));
@@ -6323,7 +6456,7 @@ void main() {
       hintRing.position.set(p.x, 0.24, p.z);
       setHint('Drop a puff here. That patch squeaks ' + g.cells[missing[0]].cost + '.');
     } else {
-      const r = HM.routeFrom(lv, G.cell, Array.from(G.cushions));
+      const r = HM.routeFrom(lv, G.cell, Array.from(G.cushions).concat(Array.from(G.paid)));
       if (r.path && r.path.length > 1) {
         const nx = r.path[1];
         G.hintCell = nx; G.hintKind = 'step';
@@ -6548,8 +6681,23 @@ void main() {
     }
     World.quilt.children.forEach((o, i) => {
       if (o.userData.baseY == null) o.userData.baseY = o.position.y;
-      if (o.userData.baseY !== undefined && o.isMesh && o !== hintRing) {
-        o.position.y = o.userData.baseY + Math.sin(G.breathT * 1.1 + i * 0.7) * 0.006 + breath * 0.004;
+      if (o.isMesh && o !== hintRing) {
+        if (o.userData.sinkTarget === undefined) o.userData.sinkTarget = 0;
+        const sk = o.userData.sink || 0;
+        o.userData.sink = sk + (o.userData.sinkTarget - sk) * Math.min(1, dt * 14);
+        o.position.y = o.userData.baseY + Math.sin(G.breathT * 1.1 + i * 0.7) * 0.006 + breath * 0.004 + o.userData.sink;
+        if (o.userData.darkTarget !== undefined) {
+          const cur = o.userData.dark === undefined ? 1 : o.userData.dark;
+          o.userData.dark = cur + (o.userData.darkTarget - cur) * Math.min(1, dt * 12);
+          if (o.material && o.material.color) o.material.color.setScalar(o.userData.dark);
+        }
+      }
+    });
+    World.room.children.forEach((o) => {
+      if (o.userData.drift) {
+        o.position.y += Math.sin(G.breathT * 0.5 + o.userData.phase) * o.userData.drift * dt * 0.4;
+        o.position.x += Math.cos(G.breathT * 0.35 + o.userData.phase) * o.userData.drift * dt * 0.25;
+        if (o.material) o.material.opacity = 0.12 + 0.11 * (0.5 + 0.5 * Math.sin(G.breathT * 0.8 + o.userData.phase));
       }
     });
     Zzz.update(dt, GIANT.group ? new T.Vector3(GIANT.group.position.x + 0.5, GIANT.group.position.y + 1.2, GIANT.group.position.z + 1.2) : new T.Vector3());

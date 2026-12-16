@@ -5265,6 +5265,7 @@ function winLevel() {
   G.stars = frac >= 0.5 ? 3 : frac >= 0.25 ? 2 : 1;
   save.stars[G.level] = Math.max(save.stars[G.level] || 0, G.stars);
   save.clears = (save.clears || 0) + 1;
+  if (G.hintSpent === 0) save.noHint = (save.noHint || 0) + 1;
   persist();
   if (goalGroup) goalGroup.userData.lit = 1;
   layoutCamera(false, 0.82);

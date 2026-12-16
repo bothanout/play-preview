@@ -6221,7 +6221,8 @@ void main() {
     if (!ptr.moved) return;
     const cell = cellAtPointer(e.clientX, e.clientY);
     if (cell < 0) return;
-    if (G.walk || ptr.dragFrom === G.cell || cell === G.cell) {
+    const adjacentToMouse = Math.abs((cell % G.grid.w) - (G.cell % G.grid.w)) + Math.abs(Math.floor(cell / G.grid.w) - Math.floor(G.cell / G.grid.w)) === 1;
+    if (G.walk || ptr.dragFrom === G.cell || cell === G.cell || adjacentToMouse) {
       stepTowards(cell);
       ptr.dragFrom = cell;
     }
@@ -6296,18 +6297,21 @@ void main() {
     if (!g) return;
     if (G.phase !== 'play' && G.phase !== 'walk') return;
     const cur = G.walk ? G.walk.to : G.cell;
+    if (target === cur) return;
     const cx = cur % g.w, cy = Math.floor(cur / g.w);
     const tx = target % g.w, ty = Math.floor(target / g.w);
     if (Math.abs(tx - cx) + Math.abs(ty - cy) !== 1) {
-      // fast drag: pick the neighbour that gets closest to the pointer
-      const opts = HM.neighbours(g, cur).filter((n) => !g.cells[n].blocked && !G.visited.has(n));
-      if (!opts.length) return;
-      opts.sort((a, b) => {
-        const ax = a % g.w, ay = Math.floor(a / g.w), bx = b % g.w, by = Math.floor(b / g.w);
-        return (Math.abs(ax - tx) + Math.abs(ay - ty)) - (Math.abs(bx - tx) + Math.abs(by - ty));
-      });
-      if (Math.abs((opts[0] % g.w) - tx) + Math.abs(Math.floor(opts[0] / g.w) - ty) > 1) return;
-      pushStep(opts[0]);
+      // the finger outran the mouse: step to the neighbour that actually closes the gap
+      const opts = HM.neighbours(g, cur).filter((n) => !g.cells[n].blocked);
+      const curD = Math.abs(cx - tx) + Math.abs(cy - ty);
+      let best = -1, bestD = 1e9;
+      for (let k = 0; k < opts.length; k++) {
+        const n = opts[k], nx2 = n % g.w, ny2 = Math.floor(n / g.w);
+        const d = Math.abs(nx2 - tx) + Math.abs(ny2 - ty);
+        if (d < bestD) { bestD = d; best = n; }
+      }
+      if (best < 0 || bestD >= curD) return;
+      pushStep(best);
       return;
     }
     pushStep(target);
@@ -6324,7 +6328,7 @@ void main() {
     if (!G.queue.length) { G.phase = 'play'; return; }
     const next = G.queue.shift();
     const c = g.cells[next];
-    if (!c || c.blocked || G.visited.has(next)) { G.phase = 'play'; return; }
+    if (!c || c.blocked) { G.phase = 'play'; return; }
     const from = cellWorldFromIndex(g, G.cell, new T.Vector3());
     const to = cellWorldFromIndex(g, next, new T.Vector3());
     G.walk = { from, to, t: 0, dur: 0.15, next };
@@ -6856,6 +6860,15 @@ void main() {
     winNow: () => winRun(),
     loseNow: () => { G.noise = G.lv.budget; refreshHud(); updateStir(); failRun(); },
     setNoise: (n) => { G.noise = n; refreshHud(); updateStir(); },
+    screenOf: (i) => {
+      const g = G.grid, v = cellWorldFromIndex(g, i, new T.Vector3());
+      v.project(camera);
+      const r = $('stage').getBoundingClientRect();
+      return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height };
+    },
+    cellOf: () => G.cell,
+    place: (i) => { G.cell = i; G.visited = new Set([i]); G.paid = new Set(); G.noise = 0; G.history = []; G.queue.length = 0; G.walk = null; G.phase = 'play'; MOUSE.group.position.copy(cellWorldFromIndex(G.grid, i)); refreshHud(); updateStir(); },
+    probe: (i) => { const p = window.__hm.screenOf(i); return cellAtPointer(p.x, p.y); },
     showAd: (kind) => runAdPlaceholder(kind || 'interstitial', () => { }),
     wake: () => { G.noise = G.lv.budget + 1; refreshHud(); setGiantMood('awake'); Cam.shake(0.22, 0.6); G.phase = 'pause'; },
     adHold: (kind) => {

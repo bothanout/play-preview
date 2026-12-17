@@ -459,7 +459,9 @@ function search(board, mask, head, opts) {
       return solutions >= cap;
     }
     if (++nodes > limit) return true;
-    const key = head * 0x8000 + (mask >>> 0);
+    // state key: the set of blocks still standing, plus where the head is.
+    // (mask << 6) keeps it collision-free for up to 63 cells (mask is 31 bits here)
+    const key = (mask >>> 0) * 64 + head;
     if (dead.has(key)) return false;
     if (!allReachable(board, mask, head) || endpointPrune(board, mask, head)) { dead.add(key); return false; }
     let moves = legalMoves(board, mask, head);

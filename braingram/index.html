@@ -93,6 +93,10 @@
   .lvl .nm{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
   .lvl.current{border-color:rgba(255,207,122,.6);background:rgba(255,207,122,.12)}
   .lvl.locked{opacity:.35}
+  #flash{position:fixed;inset:0;pointer-events:none;z-index:9;opacity:0;
+    background:radial-gradient(60% 50% at 50% 42%,rgba(255,240,205,.85),rgba(255,200,140,.25) 45%,rgba(255,190,120,0) 72%);
+    transition:opacity .42s ease}
+  #flash.on{opacity:1;transition:opacity .06s ease}
   #reloadBanner{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:40;
     background:#2a1a12;border:1px solid #ff8a5c;color:#ffd9c2;padding:9px 14px;border-radius:12px;font-size:12px;display:flex;gap:10px;align-items:center}
   #reloadBanner[hidden]{display:none}
@@ -178,6 +182,7 @@
   </div>
 </div>
 
+<div id="flash" aria-hidden="true"></div>
 <div id="reloadBanner" hidden><span>Renderer restarted</span><button onclick="location.reload()">Reload</button></div>
 
 <script type="module">
@@ -452,26 +457,27 @@ const THREE = __THREE_NS__;
   /* ---------- levels ---------- */
   var LEVELS = [
     { name: 'Arch', shape: 'arch', panes: 12 },
-    { name: 'Rose', shape: 'rose', panes: 12 },
     { name: 'Lancet', shape: 'lancet', panes: 12 },
+    { name: 'Rose', shape: 'rose', panes: 12 },
     { name: 'Teardrop', shape: 'teardrop', panes: 13 },
-    { name: 'Hexagon', shape: 'hexagon', panes: 13 },
-    { name: 'Vesica', shape: 'vesica', panes: 10 },
-    { name: 'Shield', shape: 'shield', panes: 13 },
+    { name: 'Onion', shape: 'onion', panes: 14 },
     { name: 'Quatrefoil', shape: 'quatrefoil', panes: 14 },
-    { name: 'Star', shape: 'star8', panes: 13 },
+    { name: 'Heart', shape: 'heart', panes: 13 },
+    { name: 'Trefoil', shape: 'trefoil', panes: 15 },
+    { name: 'Lobes', shape: 'lobes', panes: 16 },
+    { name: 'Vesica', shape: 'vesica', panes: 10 },
     { name: 'Crescent', shape: 'crescent', panes: 10 },
-    { name: 'Cross', shape: 'cross', panes: 12 },
-    { name: 'Onion', shape: 'onion', panes: 15 },
-    { name: 'Tree', shape: 'tree', panes: 14 },
+    { name: 'Shield', shape: 'shield', panes: 13 },
+    { name: 'Hexagon', shape: 'hexagon', panes: 13 },
+    { name: 'Star', shape: 'star8', panes: 13 },
     { name: 'Lattice', shape: 'lattice', panes: 16 },
-    { name: 'Heart', shape: 'heart', panes: 14 },
+    { name: 'Cross', shape: 'cross', panes: 12 },
+    { name: 'Tree', shape: 'tree', panes: 14 },
     { name: 'Hexagram', shape: 'hexagram', panes: 16 },
     { name: 'Crown', shape: 'crown', panes: 16 },
-    { name: 'Lobes', shape: 'lobes', panes: 18 },
-    { name: 'Trefoil', shape: 'trefoil', panes: 17 },
     { name: 'Grand Rose', shape: 'bigrose', panes: 20 }
   ];
+
 
 
   /* ---------- partition ---------- */
@@ -901,10 +907,11 @@ var App = (function () {
   function skyTexture() {
     var S = 512, c = canvas2d(S), x = c.getContext('2d');
     var g = x.createRadialGradient(S * 0.5, S * 0.42, S * 0.02, S * 0.5, S * 0.5, S * 0.75);
-    g.addColorStop(0, '#fff8e6');
-    g.addColorStop(0.28, '#ffe6b8');
-    g.addColorStop(0.62, '#ffc987');
-    g.addColorStop(1, '#e58f5f');
+    g.addColorStop(0, '#fffdf4');
+    g.addColorStop(0.22, '#ffe9bd');
+    g.addColorStop(0.55, '#ffbe7c');
+    g.addColorStop(0.82, '#e07a45');
+    g.addColorStop(1, '#8f3d24');
     x.fillStyle = g; x.fillRect(0, 0, S, S);
     return mkTex(c);
   }
@@ -1320,11 +1327,10 @@ var Game = (function () {
     for (i = 1; i < loops.length; i++) if (Math.abs(areas[i]) > Math.abs(areas[oi])) oi = i;
     var outer = loops[oi];
     if (areas[oi] < 0) outer = outer.slice().reverse();
-    var smooth = outer;
-    var smooth2 = A.chaikin(outer, 4);
+    var sBase = A.chaikin(outer, 3);
 
     var skyShape = new THREE.Shape();
-    rounded(skyShape, outer, 0.02);
+    rounded(skyShape, sBase, 0.02);
     var skyGeo = new THREE.ShapeGeometry(skyShape, 6);
     remapUV(skyGeo);
     var skyMat = new THREE.MeshBasicMaterial({ map: textures.sky, color: 0xffffff, toneMapped: false });
@@ -1343,9 +1349,9 @@ var Game = (function () {
     /* stone frame around the opening */
     if (loops.length) {
       var frameShape = new THREE.Shape();
-      rounded(frameShape, A.offsetLoop(outer, -0.34), 0.26);
+      rounded(frameShape, A.offsetLoop(sBase, -1.15), 0.03);
       var holePath = new THREE.Path();
-      rounded(holePath, outer, 0.02);
+      rounded(holePath, A.offsetLoop(sBase, -0.20), 0.02);
       frameShape.holes.push(holePath);
       var frameGeo = new THREE.ExtrudeGeometry(frameShape, {
         depth: 0.3, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 6, steps: 1
@@ -1356,29 +1362,12 @@ var Game = (function () {
       root.add(frame);
     }
 
-    /* lead border around the opening */
-    var leadBorder = new THREE.Shape();
-    rounded(leadBorder, outer, 0.02);
-    var lbHole = new THREE.Path();
-    rounded(lbHole, A.offsetLoop(outer, 0.20), 0.02);
-    leadBorder.holes.push(lbHole);
-    var lbMesh = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(leadBorder, { depth: 0.13, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 4 }),
-      new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.5, metalness: 0.4 })
-    );
-    lbMesh.position.set(-bw / 2, bh / 2, -0.02);
-    root.add(lbMesh);
-
-    /* lead web: the pane outlines waiting in the light */
-    var leadMat = new THREE.MeshStandardMaterial({ color: 0x171b28, roughness: 0.55, metalness: 0.35 });
-    for (i = 0; i < lv.pieces.length; i++) {
-      var gp = lv.pieces[i];
-      var lc = gp.cells.map(function (c) { return [c[0], -c[1] - 1]; });
-      var ring = ringGeometry(lc, 0.0, 0.085, 0.04);
-      var rm = new THREE.Mesh(ring, leadMat);
-      var bp = boardPos(gp.ox, gp.oy);
-      rm.position.set(bp.x, bp.y, -0.13);
-      root.add(rm);
+    /* lead came: a dark line only where two panes meet, never on the outer edge */
+    var leadGeo2 = leadCame(lv);
+    if (leadGeo2) {
+      var leadMesh = new THREE.Mesh(leadGeo2, new THREE.MeshStandardMaterial({ color: 0x0d1017, roughness: 0.45, metalness: 0.5 }));
+      leadMesh.position.set(-bw / 2, bh / 2, -0.03);
+      root.add(leadMesh);
     }
 
     /* tray ledge */
@@ -1401,6 +1390,111 @@ var Game = (function () {
       a: [c[0] + d1x / l1 * rr, c[1] + d1y / l1 * rr],
       b: [c[0] + d2x / l2 * rr, c[1] + d2y / l2 * rr]
     };
+  }
+
+
+  function shadeHex(hex, k) {
+    var c = new THREE.Color(hex);
+    c.multiplyScalar(k);
+    return '#' + c.getHexString();
+  }
+
+
+  function leadCame(lv) {
+    var w = lv.w, h = lv.h, grid = lv.grid;
+    var owner = new Int16Array(w * h).fill(-1);
+    for (var i = 0; i < lv.pieces.length; i++) {
+      var p = lv.pieces[i];
+      for (var c = 0; c < p.cells.length; c++) {
+        var gx = p.ox + p.cells[c][0], gy = p.oy + p.cells[c][1];
+        if (gx >= 0 && gy >= 0 && gx < w && gy < h) owner[gy * w + gx] = i;
+      }
+    }
+    var parts = [];
+    var T = 0.085, D = 0.07;
+    function box(cx, cy, sx, sy) {
+      var g = new THREE.BoxGeometry(sx, sy, D);
+      g.translate(cx, cy, 0);
+      parts.push(g);
+    }
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var me = owner[y * w + x];
+        if (me < 0) continue;
+        /* right neighbour */
+        if (x + 1 < w && owner[y * w + x + 1] >= 0 && owner[y * w + x + 1] !== me) box(x + 1, -y - 0.5, T, 1.0);
+        /* bottom neighbour */
+        if (y + 1 < h && owner[(y + 1) * w + x] >= 0 && owner[(y + 1) * w + x] !== me) box(x + 0.5, -y - 1, 1.0, T);
+      }
+    }
+    if (!parts.length) return null;
+    /* merge into one buffer geometry */
+    var non = [], total = 0, k;
+    for (k = 0; k < parts.length; k++) {
+      var g3 = parts[k].toNonIndexed();
+      non.push(g3);
+      total += g3.attributes.position.count;
+    }
+    var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+    var o3 = 0, o2 = 0;
+    for (k = 0; k < non.length; k++) {
+      pos.set(non[k].attributes.position.array, o3);
+      nor.set(non[k].attributes.normal.array, o3);
+      if (non[k].attributes.uv) uv.set(non[k].attributes.uv.array, o2);
+      o3 += non[k].attributes.position.count * 3;
+      o2 += non[k].attributes.position.count * 2;
+      non[k].dispose();
+      parts[k].dispose();
+    }
+    var out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    out.computeBoundingSphere();
+    return out;
+  }
+
+  function paneTexture(hex, seed) {
+    var S = 128, c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    var x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, S * 0.25, S);
+    g.addColorStop(0, shadeHex(hex, 1.55));
+    g.addColorStop(0.35, shadeHex(hex, 1.15));
+    g.addColorStop(0.72, shadeHex(hex, 0.92));
+    g.addColorStop(1, shadeHex(hex, 0.68));
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    var r = seed || 1;
+    function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+    /* rolled-glass streaks */
+    for (var i = 0; i < 14; i++) {
+      x.globalAlpha = 0.05 + rnd() * 0.07;
+      x.fillStyle = '#ffffff';
+      x.beginPath();
+      x.ellipse(rnd() * S, rnd() * S, 8 + rnd() * 40, 1 + rnd() * 4, (rnd() - 0.5) * 0.7, 0, Math.PI * 2);
+      x.fill();
+    }
+    /* bubbles */
+    for (i = 0; i < 18; i++) {
+      var bx = rnd() * S, by = rnd() * S, br = 0.7 + rnd() * 2.6;
+      x.globalAlpha = 0.20 + rnd() * 0.25;
+      x.fillStyle = '#ffffff';
+      x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fill();
+      x.globalAlpha = 0.16;
+      x.strokeStyle = '#000000';
+      x.lineWidth = 0.8;
+      x.beginPath(); x.arc(bx, by, br + 0.6, 0, Math.PI * 2); x.stroke();
+    }
+    /* soft inner light from the top */
+    x.globalAlpha = 1;
+    var hg = x.createLinearGradient(0, 0, 0, S * 0.5);
+    hg.addColorStop(0, 'rgba(255,255,255,0.34)');
+    hg.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = hg; x.fillRect(0, 0, S, S * 0.5);
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
   }
 
   function ringGeometry(cells, outerInset, innerInset, depth) {
@@ -1452,10 +1546,10 @@ var Game = (function () {
     for (var cols = 3; cols <= 7; cols++) {
       var rows = Math.ceil(n / cols);
       var cellW = maxW / cols;
-      var ts = Math.min(0.62, cellW * 0.9 / maxPW);
-      var cellH = maxPH * ts + 0.3;
+      var ts = Math.min(0.74, cellW * 0.94 / maxPW);
+      var cellH = maxPH * ts + 0.24;
       var hgt = rows * cellH;
-      var score = ts - Math.max(0, hgt - lv.h * 0.74) * 0.6;
+      var score = ts - Math.max(0, hgt - lv.h * 0.88) * 0.5;
       if (!best || score > best.score) best = { cols: cols, rows: rows, cellW: cellW, cellH: cellH, ts: ts, h: hgt, score: score };
     }
     var trayTop = -lv.h / 2 - 1.25;
@@ -1510,17 +1604,28 @@ var Game = (function () {
 
     remapUV(glassGeo);
     remapUV(leadGeo);
+    var ptex = paneTexture('#' + color.getHexString(), 7 + i * 977);
     var glassMat = new THREE.MeshStandardMaterial({
-      color: color, map: textures.glass, emissive: color, emissiveIntensity: 0.45,
-      roughness: 0.14, metalness: 0.08, transparent: false, opacity: 1
+      color: 0xffffff, map: ptex, emissive: color, emissiveIntensity: 0.30,
+      roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.92
     });
-    var leadMat = new THREE.MeshStandardMaterial({ color: 0x10131c, roughness: 0.5, metalness: 0.45 });
+    var leadMat = new THREE.MeshStandardMaterial({ color: 0x0d1017, roughness: 0.42, metalness: 0.55 });
 
     var lead = new THREE.Mesh(leadGeo, leadMat);
     lead.position.z = -0.09;
     group.add(lead);
     var glass = new THREE.Mesh(glassGeo, glassMat);
     group.add(glass);
+
+    /* bright rim where the light catches the pane edge */
+    var rimGeo = ringGeometry(localCells, 0.015, 0.075, 0.05);
+    var rimMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.55),
+      transparent: true, opacity: 0.55, toneMapped: false
+    });
+    var rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.position.z = 0.03;
+    group.add(rim);
 
     var shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(p.w * 1.5, p.h * 1.5),
@@ -1531,7 +1636,7 @@ var Game = (function () {
     group.add(shadow);
 
     var piece = {
-      id: i, data: p, group: group, glass: glass, lead: lead, glassMat: glassMat, shadow: shadow,
+      id: i, data: p, group: group, glass: glass, lead: lead, glassMat: glassMat, shadow: shadow, ptex: ptex, rim: rim, rimMat: rimMat,
       color: color, placed: false, state: 'tray', trayPos: { x: 0, y: 0 },
       pos: { x: 0, y: 0, z: 0 }, scale: TRAY_SCALE, target: null, bob: Math.random() * Math.PI * 2,
       anim: null, refuse: 0
@@ -1861,11 +1966,13 @@ var Game = (function () {
   function addBeam(pc, p) {
     var gGeo = new THREE.PlaneGeometry(pc.data.w * 2.4, pc.data.h * 2.4);
     var gMat = new THREE.MeshBasicMaterial({
-      map: G.textures.glow, color: pc.color, transparent: true, opacity: 0.16,
+      map: G.textures.glow, color: pc.color, transparent: true, opacity: 0.13,
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
     });
     var gm = new THREE.Mesh(gGeo, gMat);
-    gm.position.set(p.x + pc.data.w / 2, p.y - pc.data.h / 2, -0.24);
+    gm.position.set(p.x + pc.data.w / 2, p.y - pc.data.h / 2, 0.32);
+    gm.scale.setScalar(0.85);
+    G.root.add(gm);
     pc.glow = gm;
     var geo = new THREE.PlaneGeometry(2.6, 2.6);
     var mat = new THREE.MeshBasicMaterial({
@@ -1973,10 +2080,18 @@ var Game = (function () {
     }
   }
 
+  function flash() {
+    var f = document.getElementById('flash');
+    if (!f) return;
+    f.classList.add('on');
+    setTimeout(function () { f.classList.remove('on'); }, 420);
+  }
+
   function win() {
     st.solved = true;
     st.busy = true;
     A.Audio.win();
+    flash();
     if (st.skyMat) st.skyMat.color.set(0xfff3d0);
     if (st.haloMat) st.haloMat.opacity = 1.1;
     for (var i = 0; i < st.pieces.length; i++) {
@@ -2205,8 +2320,10 @@ var Game = (function () {
 
   function autosolve() {
     var lv = st.lv;
+    var mm = /solve(\d+)/.exec(location.hash);
+    var solveCount = mm ? parseInt(mm[1], 10) : 999;
     var sol = SP.solve(lv, null, 1, 200000, true);
-    sol.placement.forEach(function (pl, k) {
+    sol.placement.slice(0, solveCount).forEach(function (pl, k) {
       setTimeout(function () {
         var pc = st.pieces[pl.piece];
         if (pc && !pc.placed) placePiece(pc, { x: pl.x, y: pl.y });

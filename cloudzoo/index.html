@@ -105,18 +105,19 @@ h1{font-size:52px;margin:0;color:#fff;font-weight:900;letter-spacing:-1px;
 .bottombar .round.brand{background:#fff;font-weight:900;font-size:24px;color:#8cc9ff}
 
 /* ---------- overlays ---------- */
-.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-  background:rgba(190,220,250,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:auto;padding:22px}
+.overlay{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 34%,#f0f7ff 0%,#d8e9fb 52%,#c3dcf6 100%);pointer-events:auto;padding:22px}
 .overlay.on{display:flex}
-.card{width:100%;max-width:330px;background:#fff;border-radius:30px;padding:26px 22px 30px;
-  box-shadow:0 16px 40px rgba(80,120,170,.25);text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
+.card{width:100%;max-width:330px;background:#fff;border-radius:30px;padding:26px 22px 34px;
+  box-shadow:0 20px 46px rgba(60,100,150,.32);text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 .card h3{margin:0;font-size:24px;color:#5d6f96;font-weight:900}
 .card p{margin:0;color:#8b9dc0;font-weight:700;font-size:15px;line-height:1.45}
 .card .row{display:flex;gap:10px;width:100%}
 .card .row button{flex:1}
 .card .pill{height:52px;border-radius:26px;background:#8cc9ff;color:#fff;font-weight:900;font-size:17px;
   box-shadow:0 5px 0 #6aa9e0;display:flex;align-items:center;justify-content:center;width:100%}
-.card .pill.alt{background:#f0f6ff;color:#7b8db4;box-shadow:0 5px 0 #dbe8f8}
+.card .pill.alt{background:#dbe8fa;color:#5d759d;box-shadow:0 4px 0 #bfd4ef}
+.card .pill+.pill{margin-top:10px}
 .card .pill.soft{background:#eaf6ff;color:#5f9fd6;box-shadow:0 5px 0 #d2e8fa}
 .stars{display:flex;gap:12px;margin:4px 0}
 .stars i{width:38px;height:38px;background:#e3ecf7;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
@@ -1467,6 +1468,9 @@ if (window.__ck) {
              pos: [p.group.position.x, p.group.position.y], cell: L.cell, cx0: L.cx0, cy0: L.cy0,
              targetKeys: Object.keys(L.target).slice(0, 12) };
   };
+}
+if (window.__ck) {
+  window.__ck.dbg = function () { return { drag: !!(L && L.drag), placed: L ? L.placed : -1, pieces: L ? L.pieces.length : -1 }; };
 }
 
 if (document.readyState === 'loading') {

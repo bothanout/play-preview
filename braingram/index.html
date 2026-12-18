@@ -1327,7 +1327,7 @@ var Game = (function () {
     for (i = 1; i < loops.length; i++) if (Math.abs(areas[i]) > Math.abs(areas[oi])) oi = i;
     var outer = loops[oi];
     if (areas[oi] < 0) outer = outer.slice().reverse();
-    var sBase = smoothLoop(A.chaikin(outer, 5), 6, 11);
+    var sBase = smoothLoop(A.chaikin(outer, 5), 8, 13);
 
     var skyShape = new THREE.Shape();
     rounded(skyShape, sBase, 0.02);
@@ -1381,36 +1381,29 @@ var Game = (function () {
       root.add(leadMesh);
     }
 
-    /* unlit glass in every empty cell, so the window reads as coloured glass before play */
-    var ownerMap = new Int16Array(bw * bh).fill(-1);
-    for (var pi2 = 0; pi2 < lv.pieces.length; pi2++) {
-      var pp = lv.pieces[pi2];
-      for (var cc = 0; cc < pp.cells.length; cc++) {
-        var gx2 = pp.ox + pp.cells[cc][0], gy2 = pp.oy + pp.cells[cc][1];
-        if (gx2 >= 0 && gy2 >= 0 && gx2 < bw && gy2 < bh) ownerMap[gy2 * bw + gx2] = pi2;
-      }
-    }
+    /* unlit glass: one continuous shard per piece, no internal grid */
+    assignZones(lv);
     state.ghosts = {};
-    for (var gy3 = 0; gy3 < bh; gy3++) {
-      for (var gx3 = 0; gx3 < bw; gx3++) {
-        if (!lv.grid[gy3 * bw + gx3]) continue;
-        var own = ownerMap[gy3 * bw + gx3];
-        var gcol = new THREE.Color(PALETTE[(own < 0 ? 0 : own) % PALETTE.length]);
-        var gShape = A.shapeFromCells([[gx3, -gy3 - 1]], { inset: 0.085, radius: 0.13 });
-        var gGeo = new THREE.ExtrudeGeometry(gShape, {
-          depth: 0.06, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.022, bevelSegments: 1, curveSegments: 3, steps: 1
-        });
-        remapUV(gGeo);
-        var gMat = new THREE.MeshStandardMaterial({
-          color: 0xffffff, map: paneTexture('#' + gcol.getHexString(), 31 + gx3 * 131 + gy3 * 977),
-          emissive: gcol, emissiveIntensity: 0.62, roughness: 0.16, metalness: 0.0,
-          transparent: true, opacity: 0.66
-        });
-        var gm = new THREE.Mesh(gGeo, gMat);
-        gm.position.set(-bw / 2, bh / 2, -0.12);
-        root.add(gm);
-        state.ghosts[gx3 + ',' + gy3] = gm;
-      }
+    for (var pi3 = 0; pi3 < lv.pieces.length; pi3++) {
+      var pz = lv.pieces[pi3];
+      var gcells = [];
+      for (var gc2 = 0; gc2 < pz.cells.length; gc2++) gcells.push([pz.ox + pz.cells[gc2][0], -(pz.oy + pz.cells[gc2][1]) - 1]);
+      var gShape = shardShape(gcells, 0.10, 100 + pi3 * 37, 0.115);
+      if (!gShape) continue;
+      var gGeo = new THREE.ExtrudeGeometry(gShape, {
+        depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 2, steps: 1
+      });
+      remapUV(gGeo);
+      var gcol = new THREE.Color(zoneColorFor(pz, lv, pi3));
+      var gMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: paneTexture('#' + gcol.getHexString(), 31 + pi3 * 977),
+        emissive: gcol, emissiveIntensity: 0.78, roughness: 0.18, metalness: 0.0,
+        transparent: true, opacity: 0.9
+      });
+      var gm = new THREE.Mesh(gGeo, gMat);
+      gm.position.set(-bw / 2, bh / 2, -0.12);
+      root.add(gm);
+      state.ghosts[pi3] = gm;
     }
 
     /* tray ledge */
@@ -1442,6 +1435,118 @@ var Game = (function () {
       pts = out;
     }
     return pts;
+  }
+
+
+  /* ---------- shard geometry, colour zones, silhouettes ---------- */
+  function nz(a, b, s) { var h = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); }
+
+  /* irregular shard outline: subdivide every edge and push the points off the straight line,
+     so a piece reads as a cut shard rather than a rectangle */
+  function shardLoop(loop, seed, amp) {
+    var out = [], n = loop.length, i, k;
+    for (i = 0; i < n; i++) {
+      var a = loop[i], b = loop[(i + 1) % n];
+      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      var steps = Math.max(1, Math.round(len / 0.62));
+      for (k = 0; k < steps; k++) {
+        var t = k / steps, x = a[0] + dx * t, y = a[1] + dy * t;
+        var jx = (nz(x * 3.1, y * 2.7, seed) - 0.5) * 2 * amp;
+        var jy = (nz(y * 3.7, x * 2.3, seed + 11) - 0.5) * 2 * amp;
+        out.push([x + jx, y + jy]);
+      }
+    }
+    return out;
+  }
+
+  function shardShape(cells, inset, seed, amp) {
+    var loops = A.cellsToLoops(cells);
+    if (!loops.length) return null;
+    var areas = loops.map(A.loopArea), oi = 0, i, k;
+    for (i = 1; i < loops.length; i++) if (Math.abs(areas[i]) > Math.abs(areas[oi])) oi = i;
+    var outer = loops[oi];
+    if (areas[oi] < 0) outer = outer.slice().reverse();
+    var pts = shardLoop(A.offsetLoop(outer, inset), seed, amp);
+    var shape = new THREE.Shape();
+    shape.moveTo(pts[0][0], pts[0][1]);
+    for (i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+    shape.closePath();
+    for (i = 0; i < loops.length; i++) {
+      if (i === oi) continue;
+      var hole = loops[i];
+      if (A.loopArea(hole) > 0) hole = hole.slice().reverse();
+      var hp = shardLoop(A.offsetLoop(hole, -inset), seed + 3, amp);
+      var hpPath = new THREE.Path();
+      hpPath.moveTo(hp[0][0], hp[0][1]);
+      for (k = 1; k < hp.length; k++) hpPath.lineTo(hp[k][0], hp[k][1]);
+      hpPath.closePath();
+      shape.holes.push(hpPath);
+    }
+    return shape;
+  }
+
+  /* colour by zone: a deep border band, warm field glass, a saturated centre */
+  var ZONES = {
+    border: ['#1f3a93', '#2f5ce0', '#3b2a8c', '#24508f', '#2a6bb8', '#1a2f6b'],
+    field: ['#ffae2b', '#f5c518', '#ff8a3d', '#3ecf8e', '#0fa3b1', '#ffcc33', '#d99a2b'],
+    centre: ['#e2314b', '#ef5a8a', '#e04a2a', '#f5a623', '#c2185b']
+  };
+  function zoneColorFor(p, lv, idx) {
+    var cx = 0, cy = 0, n = p.cells.length, i;
+    for (i = 0; i < n; i++) { cx += p.ox + p.cells[i][0] + 0.5; cy += p.oy + p.cells[i][1] + 0.5; }
+    cx /= n; cy /= n;
+    var famName = (lv.zoneOf && lv.zoneOf[idx]) || 'field';
+    var fam = ZONES[famName] || ZONES.field;
+    return fam[Math.floor(nz(cx * 1.7, cy * 2.3, 17) * fam.length) % fam.length];
+  }
+
+  /* rank pieces by distance from the centre: nearest third is the medallion,
+     the middle is the field, the outermost band is the border */
+  function assignZones(lv) {
+    var rs = [], i, p, cx, cy, n, k;
+    for (i = 0; i < lv.pieces.length; i++) {
+      p = lv.pieces[i]; cx = 0; cy = 0; n = p.cells.length;
+      for (k = 0; k < n; k++) { cx += p.ox + p.cells[k][0] + 0.5; cy += p.oy + p.cells[k][1] + 0.5; }
+      cx /= n; cy /= n;
+      rs.push([Math.hypot((cx - lv.w / 2) / Math.max(1, lv.w / 2), (cy - lv.h / 2) / Math.max(1, lv.h / 2)), i]);
+    }
+    rs.sort(function (a, b) { return a[0] - b[0]; });
+    lv.zoneOf = new Array(lv.pieces.length);
+    for (i = 0; i < rs.length; i++) {
+      var frac = rs.length > 1 ? i / (rs.length - 1) : 0.5;
+      lv.zoneOf[rs[i][1]] = frac < 0.34 ? 'centre' : (frac < 0.68 ? 'field' : 'border');
+    }
+  }
+
+  /* true pointed outline for the lancet family: straight jambs, ogive head */
+  function ogiveOutline(loop, pad) {
+    var i, bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+    for (i = 0; i < loop.length; i++) {
+      if (loop[i][0] < bx0) bx0 = loop[i][0];
+      if (loop[i][0] > bx1) bx1 = loop[i][0];
+      if (loop[i][1] < by0) by0 = loop[i][1];
+      if (loop[i][1] > by1) by1 = loop[i][1];
+    }
+    var cx = (bx0 + bx1) / 2, hw = (bx1 - bx0) / 2 + pad;
+    var yb = by0 - pad, yspring = by0 + (by1 - by0) * 0.52, apex = yspring + hw * 1.42;
+    var out = [], k, N = 22;
+    out.push([cx - hw, yb]);
+    out.push([cx - hw, yspring]);
+    for (k = 1; k <= N; k++) {
+      var t = k / N, u = 1 - t;
+      var x = u * u * (cx - hw) + 2 * u * t * (cx - hw * 0.46) + t * t * cx;
+      var y = u * u * yspring + 2 * u * t * (yspring + (apex - yspring) * 0.58) + t * t * apex;
+      out.push([x, y]);
+    }
+    for (k = N - 1; k >= 0; k--) {
+      var t2 = k / N, u2 = 1 - t2;
+      var x2 = u2 * u2 * cx + 2 * u2 * t2 * (cx + hw * 0.46) + t2 * t2 * (cx + hw);
+      var y2 = u2 * u2 * apex + 2 * u2 * t2 * (yspring + (apex - yspring) * 0.58) + t2 * t2 * yspring;
+      out.push([x2, y2]);
+    }
+    out.push([cx + hw, yspring]);
+    out.push([cx + hw, yb]);
+    return out;
   }
 
   function cornerPointsOf(pts, i, r) {
@@ -1650,13 +1755,13 @@ var Game = (function () {
 
   /* ---------- piece meshes ---------- */
   function makePiece(p, i, lv) {
-    var color = new THREE.Color(PALETTE[i % PALETTE.length]);
+    var color = new THREE.Color(zoneColorFor(p, lv, i));
     var group = new THREE.Group();
 
     /* cells in local space with y flipped so row 0 is at the top */
     var localCells = p.cells.map(function (c) { return [c[0], -c[1] - 1]; });
-    var glassShape = A.shapeFromCells(localCells, { inset: 0.06, radius: 0.14 });
-    var leadShape = A.shapeFromCells(localCells, { inset: -0.03, radius: 0.12 });
+    var glassShape = shardShape(localCells, 0.05, 100 + i * 37, 0.115);
+    var leadShape = shardShape(localCells, -0.14, 100 + i * 37, 0.115);
 
     var glassGeo = new THREE.ExtrudeGeometry(glassShape, {
       depth: 0.16, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.045, bevelSegments: 2, curveSegments: 4, steps: 1
@@ -1986,12 +2091,7 @@ var Game = (function () {
     var cells = pieceCellsWorld(pc, place.x, place.y);
     for (var i = 0; i < cells.length; i++) st.occupied[cells[i]] = 1;
     pc.placed = true;
-    if (st.ghosts && pc.data) {
-      for (var gq = 0; gq < pc.data.cells.length; gq++) {
-        var gk = (pc.data.ox + pc.data.cells[gq][0]) + ',' + (pc.data.oy + pc.data.cells[gq][1]);
-        if (st.ghosts[gk]) st.ghosts[gk].visible = false;
-      }
-    }
+    if (st.ghosts && st.ghosts[pc.id]) st.ghosts[pc.id].visible = false;
     pc.state = 'placed';
     var p = G.boardPos(place.x, place.y);
     pc.anim = {
@@ -2063,12 +2163,7 @@ var Game = (function () {
     var cells = pieceCellsWorld(pc, h.x, h.y);
     for (var i = 0; i < cells.length; i++) st.occupied[cells[i]] = 0;
     pc.placed = false;
-    if (st.ghosts && pc.data) {
-      for (var gq2 = 0; gq2 < pc.data.cells.length; gq2++) {
-        var gk2 = (pc.data.ox + pc.data.cells[gq2][0]) + ',' + (pc.data.oy + pc.data.cells[gq2][1]);
-        if (st.ghosts[gk2]) st.ghosts[gk2].visible = true;
-      }
-    }
+    if (st.ghosts && st.ghosts[pc.id]) st.ghosts[pc.id].visible = true;
     pc.state = 'tray';
     pc.glassMat.emissiveIntensity = 0.3;
     if (pc.beam) { G.root.remove(pc.beam); pc.beam.geometry.dispose(); pc.beam.material.dispose(); pc.beam = null; }

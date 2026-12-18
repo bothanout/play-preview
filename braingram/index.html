@@ -1327,7 +1327,7 @@ var Game = (function () {
     for (i = 1; i < loops.length; i++) if (Math.abs(areas[i]) > Math.abs(areas[oi])) oi = i;
     var outer = loops[oi];
     if (areas[oi] < 0) outer = outer.slice().reverse();
-    var sBase = A.chaikin(outer, 3);
+    var sBase = smoothLoop(A.chaikin(outer, 5), 6, 11);
 
     var skyShape = new THREE.Shape();
     rounded(skyShape, sBase, 0.02);
@@ -1349,17 +1349,28 @@ var Game = (function () {
     /* stone frame around the opening */
     if (loops.length) {
       var frameShape = new THREE.Shape();
-      rounded(frameShape, A.offsetLoop(sBase, -1.15), 0.03);
+      rounded(frameShape, A.offsetLoop(sBase, -0.80), 0.03);
       var holePath = new THREE.Path();
-      rounded(holePath, A.offsetLoop(sBase, -0.20), 0.02);
+      rounded(holePath, A.offsetLoop(sBase, 0.36), 0.02);
       frameShape.holes.push(holePath);
       var frameGeo = new THREE.ExtrudeGeometry(frameShape, {
-        depth: 0.3, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 6, steps: 1
+        depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 10, steps: 1
       });
       var frameMat = new THREE.MeshStandardMaterial({ color: 0x4a5170, roughness: 0.5, metalness: 0.45 });
       var frame = new THREE.Mesh(frameGeo, frameMat);
-      frame.position.set(-bw / 2, bh / 2, -0.08);
+      frame.position.set(-bw / 2, bh / 2, 0.235);
       root.add(frame);
+
+      /* lead line along the glazing edge, so the border reads as leaded, not cropped */
+      var edge = A.offsetLoop(sBase, 0.36);
+      var epts = [];
+      for (var ei = 0; ei < edge.length; ei++) epts.push(new THREE.Vector3(edge[ei][0], edge[ei][1], 0));
+      var ecurve = new THREE.CatmullRomCurve3(epts, true);
+      var etube = new THREE.TubeGeometry(ecurve, 220, 0.085, 6, true);
+      var eMesh = new THREE.Mesh(etube, new THREE.MeshStandardMaterial({ color: 0x11151f, roughness: 0.35, metalness: 0.65 }));
+      eMesh.position.set(-bw / 2, bh / 2, 0.345);
+      root.add(eMesh);
+
     }
 
     /* lead came: a dark line only where two panes meet, never on the outer edge */
@@ -1368,6 +1379,38 @@ var Game = (function () {
       var leadMesh = new THREE.Mesh(leadGeo2, new THREE.MeshStandardMaterial({ color: 0x0d1017, roughness: 0.45, metalness: 0.5 }));
       leadMesh.position.set(-bw / 2, bh / 2, -0.03);
       root.add(leadMesh);
+    }
+
+    /* unlit glass in every empty cell, so the window reads as coloured glass before play */
+    var ownerMap = new Int16Array(bw * bh).fill(-1);
+    for (var pi2 = 0; pi2 < lv.pieces.length; pi2++) {
+      var pp = lv.pieces[pi2];
+      for (var cc = 0; cc < pp.cells.length; cc++) {
+        var gx2 = pp.ox + pp.cells[cc][0], gy2 = pp.oy + pp.cells[cc][1];
+        if (gx2 >= 0 && gy2 >= 0 && gx2 < bw && gy2 < bh) ownerMap[gy2 * bw + gx2] = pi2;
+      }
+    }
+    state.ghosts = {};
+    for (var gy3 = 0; gy3 < bh; gy3++) {
+      for (var gx3 = 0; gx3 < bw; gx3++) {
+        if (!lv.grid[gy3 * bw + gx3]) continue;
+        var own = ownerMap[gy3 * bw + gx3];
+        var gcol = new THREE.Color(PALETTE[(own < 0 ? 0 : own) % PALETTE.length]);
+        var gShape = A.shapeFromCells([[gx3, -gy3 - 1]], { inset: 0.085, radius: 0.13 });
+        var gGeo = new THREE.ExtrudeGeometry(gShape, {
+          depth: 0.06, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.022, bevelSegments: 1, curveSegments: 3, steps: 1
+        });
+        remapUV(gGeo);
+        var gMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff, map: paneTexture('#' + gcol.getHexString(), 31 + gx3 * 131 + gy3 * 977),
+          emissive: gcol, emissiveIntensity: 0.62, roughness: 0.16, metalness: 0.0,
+          transparent: true, opacity: 0.66
+        });
+        var gm = new THREE.Mesh(gGeo, gMat);
+        gm.position.set(-bw / 2, bh / 2, -0.12);
+        root.add(gm);
+        state.ghosts[gx3 + ',' + gy3] = gm;
+      }
     }
 
     /* tray ledge */
@@ -1379,6 +1422,26 @@ var Game = (function () {
 
     frameCamera(opts.animateCam === false ? false : true);
     updateHud();
+  }
+
+
+  /* circular moving-average smoothing: removes the cell-scale wobble a staircase leaves
+     in a chaikin'd outline, so the frame edge reads as a real curve */
+  function smoothLoop(loop, passes, win) {
+    var pts = loop.map(function (p) { return [p[0], p[1]]; });
+    for (var k = 0; k < passes; k++) {
+      var n = pts.length, out = [];
+      for (var i = 0; i < n; i++) {
+        var sx = 0, sy = 0, c = 0;
+        for (var j = -win; j <= win; j++) {
+          var q = pts[(i + j + n * 4) % n];
+          sx += q[0]; sy += q[1]; c++;
+        }
+        out.push([sx / c, sy / c]);
+      }
+      pts = out;
+    }
+    return pts;
   }
 
   function cornerPointsOf(pts, i, r) {
@@ -1546,7 +1609,7 @@ var Game = (function () {
     for (var cols = 3; cols <= 7; cols++) {
       var rows = Math.ceil(n / cols);
       var cellW = maxW / cols;
-      var ts = Math.min(0.74, cellW * 0.94 / maxPW);
+      var ts = Math.min(0.64, cellW * 0.86 / maxPW);
       var cellH = maxPH * ts + 0.24;
       var hgt = rows * cellH;
       var score = ts - Math.max(0, hgt - lv.h * 0.88) * 0.5;
@@ -1923,6 +1986,12 @@ var Game = (function () {
     var cells = pieceCellsWorld(pc, place.x, place.y);
     for (var i = 0; i < cells.length; i++) st.occupied[cells[i]] = 1;
     pc.placed = true;
+    if (st.ghosts && pc.data) {
+      for (var gq = 0; gq < pc.data.cells.length; gq++) {
+        var gk = (pc.data.ox + pc.data.cells[gq][0]) + ',' + (pc.data.oy + pc.data.cells[gq][1]);
+        if (st.ghosts[gk]) st.ghosts[gk].visible = false;
+      }
+    }
     pc.state = 'placed';
     var p = G.boardPos(place.x, place.y);
     pc.anim = {
@@ -1994,6 +2063,12 @@ var Game = (function () {
     var cells = pieceCellsWorld(pc, h.x, h.y);
     for (var i = 0; i < cells.length; i++) st.occupied[cells[i]] = 0;
     pc.placed = false;
+    if (st.ghosts && pc.data) {
+      for (var gq2 = 0; gq2 < pc.data.cells.length; gq2++) {
+        var gk2 = (pc.data.ox + pc.data.cells[gq2][0]) + ',' + (pc.data.oy + pc.data.cells[gq2][1]);
+        if (st.ghosts[gk2]) st.ghosts[gk2].visible = true;
+      }
+    }
     pc.state = 'tray';
     pc.glassMat.emissiveIntensity = 0.3;
     if (pc.beam) { G.root.remove(pc.beam); pc.beam.geometry.dispose(); pc.beam.material.dispose(); pc.beam = null; }

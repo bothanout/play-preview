@@ -163,8 +163,9 @@
   #load { position: fixed; inset: 0; display: grid; place-items: center; background: #141c15; z-index: 5; }
   #load span { color: var(--cream); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; font-weight: 800; }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
   <script type="module" crossorigin src="./game.js"></script>
+  <script type="module" src="./keyboard.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -183,7 +184,7 @@
   <div id="bar"><div id="barFill"></div></div>
 </div>
 
-<div id="hint">Hold anywhere: the air blast pushes leaves away from your finger</div>
+<div id="hint">Hold anywhere, or hold an arrow key: the air blast pushes leaves away from your finger</div>
 <div id="toast"></div>
 
 <!-- settings -->
@@ -229,7 +230,7 @@
   <div class="sheet">
     <div class="sheethead"><h2>Gust Grove</h2></div>
     <div class="body">
-      <p>Eight yards, all the leaves you can see. Hold the screen and the gust spreads out from your finger. Press on the far side of a pile to push it into the bag.</p>
+      <p>Eight yards, all the leaves you can see. Hold the screen (or an arrow key / WASD) and the gust spreads out from your finger. Press on the far side of a pile to push it into the bag.</p>
       <button class="btn" id="playBtn">Play</button>
     </div>
   </div>

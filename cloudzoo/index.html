@@ -647,8 +647,8 @@ function packRows(items, c, maxW, gap) {
 function layoutTray(instant) {
   var unplaced = L.pieces.filter(function (p) { return !p.placed; });
   if (!unplaced.length) return;
-  var areaTop = H - L.botH - L.trayH + 6;
-  var areaBot = H - L.botH - 2;
+  var areaTop = H - L.botH - L.trayH + 16;
+  var areaBot = H - L.botH - 16;
   var areaH = areaBot - areaTop;
   var maxW = W - 22;
   var list = unplaced.map(function (p) { return { p: p }; }).sort(function (a, b) { return b.p.bw - a.p.bw; });

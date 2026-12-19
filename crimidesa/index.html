@@ -761,6 +761,10 @@ table.ht tr.total td:first-child{font-size:11px;text-transform:uppercase;letter-
     b.addEventListener('click', function(){ setView(b.dataset.view); });
   });
   document.getElementById('replay').addEventListener('click', function(){ play(); });
+  window.addEventListener('hashchange', function(){
+    if (location.hash === '#mine') setView('mine');
+    else if (location.hash === '#driver') setView('driver');
+  });
 
   var qs = new URLSearchParams(location.search);
   var snap = qs.get('snap');

@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COPAG · مساعد الفلاح على واتساب — عرض تجريبي</title>
+<meta name="theme-color" content="#0a6b3d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a6b3d'/%3E%3Cpath d='M16 6c4 5 6.5 8 6.5 11.2A6.5 6.5 0 0 1 16 23.7a6.5 6.5 0 0 1-6.5-6.5C9.5 14 12 11 16 6z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --green:#0a6b3d; --green-2:#0f8a4f; --green-deep:#054427; --green-soft:#e7f2ea;
+  --lime:#8dc63f; --amber:#b8730a; --amber-soft:#fdf1dc;
+  --cream:#f7f4ec; --card:#fff; --ink:#0f2318; --ink-2:#28402f; --muted:#63776c;
+  --line:rgba(15,35,24,.10); --line-2:rgba(15,35,24,.06);
+  --wa-bg:#efe7dd; --wa-out:#d9fdd3; --wa-meta:#667781;
+  --r:18px;
+  --sh-sm:0 1px 2px rgba(9,40,24,.07), 0 1px 1px rgba(9,40,24,.04);
+  --sh-md:0 14px 34px -16px rgba(9,40,24,.30), 0 2px 6px rgba(9,40,24,.05);
+  --sh-lg:0 50px 90px -36px rgba(5,40,24,.55), 0 14px 30px -14px rgba(5,40,24,.28);
+  --font:"SF Arabic","Geeza Pro","Noto Sans Arabic","Segoe UI","Helvetica Neue",Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font); color:var(--ink); min-height:100vh;
+  background:
+    radial-gradient(1100px 560px at 82% -12%, rgba(141,198,63,.20), transparent 62%),
+    radial-gradient(900px 520px at 6% 108%, rgba(10,107,61,.13), transparent 60%),
+    var(--cream);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0 10px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;color:#fff;font-size:20px;
+  background:linear-gradient(155deg,var(--green-2),var(--green-deep));box-shadow:0 8px 18px -10px rgba(10,107,61,.9), inset 0 1px 0 rgba(255,255,255,.22)}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-name{font-weight:800;font-size:15.5px;letter-spacing:.16em}
+.brand-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill-demo{font-size:11px;font-weight:700;color:var(--green);background:var(--green-soft);border:1px solid rgba(10,107,61,.14);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.seg{display:flex;gap:3px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh-sm);flex:none}
+.seg button{border:0;background:transparent;padding:9px 15px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:700;color:#52655a;cursor:pointer;transition:color .16s,background .16s;white-space:nowrap}
+.seg button:hover{color:var(--green)}
+.seg button[aria-selected="true"]{background:var(--green);color:#fff;box-shadow:0 8px 16px -10px rgba(10,107,61,.95)}
+.view{display:none}
+.view.active{display:block;animation:fade .28s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+main{padding-bottom:56px}
+/* ---------- farmer view ---------- */
+.farmer-grid{display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:58px;align-items:center;padding-top:18px}
+.pitch{max-width:520px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--green);letter-spacing:.01em;background:#fff;border:1px solid var(--line);padding:6px 11px;border-radius:999px;box-shadow:var(--sh-sm)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green-2);box-shadow:0 0 0 3px rgba(15,138,79,.16)}
+.pitch h1{font-size:34px;line-height:1.32;margin:18px 0 14px;font-weight:800;letter-spacing:-.01em}
+.pitch h1 span{color:var(--green)}
+.lede{font-size:15.5px;line-height:1.75;color:var(--ink-2);margin:0 0 24px}
+.points{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:14px}
+.points li{display:flex;gap:12px;align-items:flex-start}
+.points .ic{width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:17px;color:var(--green);background:#fff;border:1px solid var(--line);box-shadow:var(--sh-sm)}
+.points b{display:block;font-size:14.5px;margin-bottom:2px}
+.points span{font-size:13.5px;line-height:1.6;color:var(--muted)}
+.pitch .foot{font-size:12.5px;line-height:1.7;color:var(--muted);border-top:1px dashed var(--line);padding-top:14px;margin:0}
+/* phone */
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.phone{position:relative;width:400px;height:clamp(620px,calc(100vh - 190px),812px);padding:11px;border-radius:56px;background:linear-gradient(160deg,#1b2420,#0a0f0d 55%,#161d1a);box-shadow:var(--sh-lg)}
+.phone::before{content:"";position:absolute;inset:0;border-radius:56px;border:1px solid rgba(255,255,255,.10);pointer-events:none}
+.phone::after{content:"";position:absolute;left:-2px;top:196px;width:3px;height:64px;border-radius:3px;background:#2a332e;box-shadow:0 -76px 0 #2a332e,0 84px 0 #2a332e}
+.screen{position:relative;height:100%;border-radius:46px;overflow:hidden;background:var(--wa-bg);display:flex;flex-direction:column;isolation:isolate}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:100px;height:26px;background:#050706;border-radius:16px;z-index:6}
+.statusbar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;font-size:12.5px;font-weight:700;color:#111f17;z-index:5}
+.sb-icons{display:flex;align-items:center;gap:5px;font-size:13px;color:#111f17}
+.sb-time{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.wa-header{flex:none;display:flex;align-items:center;gap:9px;padding:8px 12px 9px;background:#fff;border-bottom:1px solid rgba(0,0,0,.07);z-index:4}
+.wa-back{color:var(--green);font-size:19px;flex:none;display:grid;place-items:center;transform:scaleX(-1)}
+.wa-avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:19px;
+  background:linear-gradient(150deg,var(--green-2),var(--green-deep));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.wa-id{flex:1;min-width:0;line-height:1.25}
+.wa-name{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:700;color:#0f1a14}
+.wa-verified{width:14px;height:14px;border-radius:50%;background:var(--green-2);color:#fff;display:grid;place-items:center;font-size:9px;flex:none}
+.wa-status{font-size:11.5px;color:var(--wa-meta);margin-top:1px}
+.wa-actions{display:flex;align-items:center;gap:12px;color:#3b4a41;font-size:17px;flex:none}
+.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 8px;background-color:var(--wa-bg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='none' stroke='%23534b40' stroke-opacity='.055' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 26c4 5 6 8 6 11a6 6 0 1 1-12 0c0-3 2-6 6-11z'/%3E%3Ccircle cx='98' cy='30' r='7'/%3E%3Cpath d='M98 23v14M91 30h14'/%3E%3Cpath d='M70 96c9 0 15-5 15-12-9 0-15 5-15 12z'/%3E%3Cpath d='M70 96c0-7-5-12-13-13 0 8 5 13 13 13z'/%3E%3Cpath d='M32 82h20v12H32z'/%3E%3Cpath d='M52 86h5v4h-5z'/%3E%3Ccircle cx='38' cy='96' r='2.5'/%3E%3Ccircle cx='47' cy='96' r='2.5'/%3E%3Cpath d='M108 84c3-4 3-9 0-13'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:132px 132px;scrollbar-width:thin}
+.chat::-webkit-scrollbar{width:5px}
+.chat::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:9px}
+.day{display:flex;justify-content:center;margin:8px 0 10px}
+.day span{font-size:11.5px;font-weight:700;color:#5b6b62;background:#fff;padding:4px 11px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.10)}
+.e2e{display:flex;justify-content:center;margin:0 0 10px}
+.e2e span{font-size:10.5px;color:#7a8577;background:#fdf6e3;padding:5px 12px;border-radius:8px;text-align:center;line-height:1.5;max-width:290px;box-shadow:0 1px 1px rgba(0,0,0,.05)}
+.msg{display:flex;margin:3px 0;animation:pop .18s ease-out both}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+.msg.in{justify-content:flex-start}
+.msg.out{justify-content:flex-end}
+.bubble{position:relative;max-width:82%;min-width:82px;padding:6px 9px 17px;border-radius:12px;background:#fff;font-size:14.4px;line-height:1.62;
+  white-space:pre-line;word-break:break-word;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+.msg.in .bubble{border-top-right-radius:4px}
+.msg.out .bubble{background:var(--wa-out);border-top-left-radius:4px}
+.bubble .t{position:absolute;bottom:3px;inset-inline-end:8px;display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:10.5px;color:var(--wa-meta);font-variant-numeric:tabular-nums}
+.tick{color:#4fc3f7;font-size:11px;letter-spacing:-1px}
+.typing .bubble{padding:11px 14px;display:flex;gap:4px;align-items:center}
+.typing i{width:7px;height:7px;border-radius:50%;background:#9aa7a0;display:block;animation:blink 1.15s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.16s}
+.typing i:nth-child(3){animation-delay:.32s}
+@keyframes blink{0%,60%,100%{opacity:.32;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+.composer{flex:none;display:flex;align-items:center;gap:7px;padding:7px 8px 16px;background:#fff;border-top:1px solid rgba(0,0,0,.05)}
+.field{flex:1;display:flex;align-items:center;gap:9px;background:#f0f2f5;border-radius:22px;padding:10px 13px;color:#8696a0;font-size:14px;min-width:0}
+.field .ftext{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.field .i{font-size:18px;color:#54656f;flex:none}
+.cam,.mic{width:41px;height:41px;border-radius:50%;flex:none;display:grid;place-items:center;color:#54656f;font-size:19px;background:#fff}
+.mic{background:var(--green);color:#fff;box-shadow:0 6px 14px -8px rgba(10,107,61,.9)}
+.replay{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;
+  padding:9px 15px;border-radius:999px;cursor:pointer;box-shadow:var(--sh-sm);transition:transform .12s,box-shadow .16s}
+.replay:hover{transform:translateY(-1px);box-shadow:var(--sh-md);color:var(--green)}
+.replay .i{font-size:15px}
+/* ---------- cooperative view ---------- */
+.coop-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:12px 0 18px;flex-wrap:wrap}
+.coop-head h2{font-size:29px;margin:14px 0 8px;font-weight:800;letter-spacing:-.01em}
+.coop-head .sub{margin:0;font-size:14.5px;line-height:1.7;color:var(--muted);max-width:640px}
+.coop-tag{font-size:12px;font-weight:700;color:var(--ink-2);background:#fff;border:1px solid var(--line);padding:8px 13px;border-radius:999px;box-shadow:var(--sh-sm);white-space:nowrap}
+.live{background:#e5533d;box-shadow:0 0 0 3px rgba(229,83,61,.16);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(229,83,61,.16)}50%{box-shadow:0 0 0 6px rgba(229,83,61,.06)}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;box-shadow:var(--sh-sm);overflow:hidden}
+.kpi::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--green-2),var(--lime));opacity:.85}
+.kpi .lab{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:9px}
+.kpi .lab .i{font-size:14px;color:var(--green)}
+.kpi .num{font-size:31px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .num small{font-size:15px;font-weight:700;color:var(--ink-2);margin-inline-start:4px}
+.kpi .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+.coop-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-sm);padding:18px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-head h3{margin:0;font-size:16px;font-weight:800}
+.card-head .cap{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.badge{font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.badge.ok{color:var(--green);background:var(--green-soft);border-color:rgba(10,107,61,.16)}
+.badge.warn{color:var(--amber);background:var(--amber-soft);border-color:rgba(184,115,10,.18)}
+.badge.grey{color:var(--muted);background:#f4f5f3;border-color:var(--line)}
+.farmer-top{display:flex;align-items:center;gap:13px;padding-bottom:15px;border-bottom:1px solid var(--line-2)}
+.f-avatar{width:52px;height:52px;border-radius:15px;flex:none;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff;white-space:nowrap;letter-spacing:-.02em;
+  background:linear-gradient(150deg,var(--green-2),var(--green-deep));box-shadow:0 10px 20px -14px rgba(10,107,61,.9), inset 0 1px 0 rgba(255,255,255,.2)}
+.f-name{font-size:16.5px;font-weight:800;line-height:1.25}
+.f-meta{font-size:12px;color:var(--muted);margin-top:5px;display:grid;grid-template-columns:auto auto;gap:3px 18px;justify-content:start}
+.f-meta b{color:var(--ink-2);font-weight:700}
+.chart-block{margin-top:16px}
+.chart-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.chart-title .t{font-size:13px;font-weight:800}
+.chart-title .tot{font-size:12px;color:var(--muted)}
+.chart-title .tot b{color:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:flex-end;gap:9px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.col .v{font-size:12px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.track{width:100%;max-width:38px;height:92px;border-radius:9px;background:rgba(10,107,61,.075);display:flex;align-items:flex-end;overflow:hidden}
+.track i{display:block;width:100%;border-radius:9px;background:linear-gradient(180deg,var(--green-2),var(--green));transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleY(.05)}to{transform:scaleY(1)}}
+.col .d{font-size:11px;color:var(--muted);text-align:center;line-height:1.25}
+.col.today .v{color:var(--green)}
+.col.today .track{background:rgba(10,107,61,.13)}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-2)}
+.mini{background:#fbfcfa;border:1px solid var(--line-2);border-radius:13px;padding:12px}
+.mini .h{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.mini .big{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.mini .big small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+.mini .line{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.qbar{height:6px;border-radius:99px;background:rgba(10,107,61,.10);overflow:hidden;margin-top:9px}
+.qbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--lime))}
+.qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.q{display:flex;gap:11px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line-2);border-radius:13px;background:#fbfcfa;transition:opacity .3s,transform .3s}
+.q.hidden{opacity:0;transform:translateY(6px);pointer-events:none}
+.q .qi{width:28px;height:28px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--green);background:var(--green-soft);font-variant-numeric:tabular-nums}
+.q .qbody{flex:1;min-width:0}
+.q .qt{font-size:13.2px;font-weight:700;line-height:1.5}
+.q .qm{font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.q .qm .sep{opacity:.4}
+.value-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.vs{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(160deg,#fff,#f9fbf8);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--sh-sm)}
+.vs .ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:16px;color:var(--green);background:var(--green-soft)}
+.vs b{display:block;font-size:13.5px;line-height:1.45;margin-bottom:2px}
+.vs span{font-size:12px;color:var(--muted);line-height:1.55}
+.foot-note{font-size:11.5px;color:var(--muted);margin:14px 2px 0;line-height:1.6}
+@media(max-width:1040px){
+  .farmer-grid{grid-template-columns:minmax(0,1fr) 380px;gap:36px}
+  .phone{width:372px;height:756px}
+  .coop-grid{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .value-strip{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  .farmer-grid{grid-template-columns:1fr;gap:26px}
+  .pitch{max-width:none;order:2}
+  .phone-wrap{order:1}
+}
+@media(max-width:760px){
+  .wrap{padding:0 12px}
+  .topbar{padding:10px 0 6px;gap:10px}
+  .brand-sub,.pill-demo{display:none}
+  .brand-mark{width:32px;height:32px;font-size:17px;border-radius:9px}
+  .brand-name{font-size:13.5px}
+  .seg button{padding:7px 11px;font-size:12px}
+  .farmer-grid{padding-top:6px;gap:0}
+  .pitch{display:none}
+  .phone{width:100%;height:calc(100vh - 74px);min-height:600px;padding:0;border-radius:0;background:none;box-shadow:none}
+  .phone::before,.phone::after{display:none}
+  .screen{border-radius:0}
+  .island{display:none}
+  .statusbar{height:calc(30px + env(safe-area-inset-top))}
+  .replay{display:none}
+  .coop-head{padding:14px 0 16px}
+  .coop-head h2{font-size:23px;margin:10px 0 6px}
+  .coop-head .sub{font-size:13px}
+  .coop-tag{display:none}
+  .kpi{padding:13px 13px 12px}
+  .kpi .num{font-size:25px}
+  .card{padding:14px}
+  .chart-title{flex-direction:column;gap:2px;align-items:flex-start}
+  .mini-grid{grid-template-columns:1fr}
+  .value-strip{gap:10px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2c3.4 4.1 5.8 7.1 5.8 10a5.8 5.8 0 1 1-11.6 0c0-2.9 2.4-5.9 5.8-10z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6V12l3 1.9"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.4"/><path d="M3.4 19.4c0-3.2 2.5-5.4 5.6-5.4s5.6 2.2 5.6 5.4"/><path d="M16.4 5.6a3.2 3.2 0 0 1 0 6.1"/><path d="M17.8 14.6c1.9.6 3.2 2.2 3.2 4.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.6 12.6 5 5 10-11"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.2" y="7.6" width="15.6" height="11.2" rx="3.4"/><path d="M12 4v3.6"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M9.6 16.2h4.8"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20c0-9 6.4-15 16-16 0 10-6 16-16 16z"/><path d="M4 20 14 10"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.6 6.6h10.8v9.2H2.6z"/><path d="M13.4 9.6h3.8l3.2 3.2v3H13.4z"/><circle cx="6.4" cy="18" r="1.9"/><circle cx="17" cy="18" r="1.9"/></symbol>
+  <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M5.4 3.6v5.2a4.6 4.6 0 0 0 9.2 0V3.6"/><path d="M10 13.4v2.8a4.2 4.2 0 0 0 8.4 0v-2"/><circle cx="18.6" cy="11.6" r="1.9"/><path d="M4.2 3.6h2.4M13.4 3.6h2.4"/></symbol>
+  <symbol id="i-check2" viewBox="0 0 24 24"><path d="M1.8 12.4 5.6 16 12 8"/><path d="M8.6 15.6 10.4 17.4 17.6 8.6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v6c0 4.2-2.9 7.4-7 8.8-4.1-1.4-7-4.6-7-8.8V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3.6 9.6 12 4.4l8.4 5.2"/><path d="M5.6 9.6v8M9.8 9.6v8M14.2 9.6v8M18.4 9.6v8"/><path d="M3 19.6h18"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.4 4.6v4.2h-4.2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.4 5.4-6.6 6.6 6.6 6.6"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.8" y="6.4" width="12.4" height="11.2" rx="2.6"/><path d="m15.2 11 6-3.2v8.4l-6-3.2z"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M6.2 3.8h3l1.4 3.6-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 3.6 1.4v3a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4.2 6a2 2 0 0 1 2-2.2z"/></symbol>
+  <symbol id="i-kebab" viewBox="0 0 24 24"><circle cx="12" cy="5.6" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.4" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-emoji" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="9.2" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.2" r="1" fill="currentColor" stroke="none"/><path d="M8.6 14.2c.9 1.3 2 1.9 3.4 1.9s2.5-.6 3.4-1.9"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M19 11.4 11.6 19a4.4 4.4 0 0 1-6.2-6.2l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.5 7.5a1.6 1.6 0 0 1-2.3-2.3l6.8-6.8"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7.2" width="18" height="12.6" rx="3"/><path d="M8.6 7.2 10 4.6h4l1.4 2.6"/><circle cx="12" cy="13.4" r="3.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="10.4" rx="3"/><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0"/><path d="M12 18v2.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.6" rx="2.6"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20v-3M8 20v-6M13 20v-9M18 20V7"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.8 8.6a13 13 0 0 1 18.4 0"/><path d="M6.2 12.2a8.4 8.4 0 0 1 11.6 0"/><path d="M9.6 15.8a4 4 0 0 1 4.8 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 24"><rect x="2" y="8" width="19" height="9" rx="2.6"/><rect x="3.6" y="9.6" width="15" height="5.8" rx="1.4" fill="currentColor" stroke="none"/><path d="M22.6 11.4v2.4"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="i" style="font-size:19px"><use href="#i-drop"/></svg></span>
+      <span class="brand-text">
+        <span class="brand-name">COPAG</span>
+        <span class="brand-sub">مساعد الفلاح على واتساب</span>
+      </span>
+      <span class="pill-demo">عرض تجريبي</span>
+    </div>
+    <div class="seg" role="tablist" aria-label="العرض">
+      <button role="tab" id="tab-farmer" aria-selected="true" aria-controls="view-farmer" data-view="farmer">هاتف الفلاح</button>
+      <button role="tab" id="tab-coop" aria-selected="false" aria-controls="view-coop" data-view="coop">لوحة التعاونية</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="view-farmer" role="tabpanel" aria-labelledby="tab-farmer">
+      <div class="farmer-grid">
+        <aside class="pitch">
+          <div class="eyebrow"><span class="dot"></span> فكرة للمرحلة الجاية · COPAG على واتساب</div>
+          <h1>الفلاح كيسول على واتساب.<br><span>المساعد كيجاوب بالدارجة</span> من الملف ديالو.</h1>
+          <p class="lede">بلا تطبيق جديد و بلا تسجيل. الفلاح كيصيفط رسالة بحال أي رسالة واتساب، و المساعد كيجاوب من المعلومات اللي عند COPAG: اللترات، الجودة، الخلاص، و مواعيد التجميع.</p>
+          <ul class="points">
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-clock"/></svg></span>
+              <div><b>جواب فـ 4 ثواني، 24 ساعة على 24</b><span>بلا انتظار فالكول سنتر و بلا أوقات ديال الخدمة.</span></div>
+            </li>
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-drop"/></svg></span>
+              <div><b>من ملف الفلاح، ماشي من التخمين</b><span>اللترات نهار بنهار، الدهون، و مبلغ الخلاص ديال كل فترة.</span></div>
+            </li>
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-stethoscope"/></svg></span>
+              <div><b>السؤال التقني كيمشي لتقني، مع المعلومات ديال الفلاح</b><span>السمية، الرقم، و الدوار واصلين قبل ما يعيط.</span></div>
+            </li>
+          </ul>
+          <p class="foot">هاد العرض تجريبي: فلاح واحد، سيمانة واحدة، خلاص واحد. نفس الأرقام كاينة فالهاتف و فلوحة التعاونية.</p>
+        </aside>
+
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="screen">
+              <div class="island"></div>
+              <div class="statusbar">
+                <span class="sb-time">08:33</span>
+                <span class="sb-icons">
+                  <svg class="i" style="font-size:13px"><use href="#i-signal"/></svg>
+                  <svg class="i" style="font-size:13px"><use href="#i-wifi"/></svg>
+                  <svg class="i" style="font-size:15px"><use href="#i-battery"/></svg>
+                </span>
+              </div>
+              <div class="wa-header">
+                <span class="wa-back"><svg class="i"><use href="#i-back"/></svg></span>
+                <span class="wa-avatar"><svg class="i" style="font-size:19px"><use href="#i-drop"/></svg></span>
+                <div class="wa-id">
+                  <div class="wa-name">COPAG · مساعد الفلاح <span class="wa-verified">✓</span></div>
+                  <div class="wa-status">متصل دابا · كيجاوب بالدارجة</div>
+                </div>
+                <div class="wa-actions">
+                  <svg class="i"><use href="#i-video"/></svg>
+                  <svg class="i"><use href="#i-call"/></svg>
+                  <svg class="i"><use href="#i-kebab"/></svg>
+                </div>
+              </div>
+              <div class="chat" id="chat" aria-live="polite">
+                <div class="day"><span>اليوم</span></div>
+                <div class="e2e"><span><svg class="i" style="font-size:11px;display:inline-block;vertical-align:-2px;margin-inline-end:4px"><use href="#i-lock"/></svg>الرسائل فهاد المحادثة محمية و مشفرة. المساعد كيجاوب من ملف الفلاح ديالك عند COPAG.</span></div>
+              </div>
+              <div class="composer">
+                <div class="field">
+                  <svg class="i"><use href="#i-emoji"/></svg>
+                  <span class="ftext">اكتب رسالة</span>
+                  <svg class="i"><use href="#i-clip"/></svg>
+                  <svg class="i"><use href="#i-camera"/></svg>
+                </div>
+                <div class="mic"><svg class="i"><use href="#i-mic"/></svg></div>
+              </div>
+            </div>
+          </div>
+          <button class="replay" id="replay"><svg class="i"><use href="#i-replay"/></svg> عاود العرض</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-coop" role="tabpanel" aria-labelledby="tab-coop">
+      <div class="coop-head">
+        <div>
+          <div class="eyebrow"><span class="dot live"></span> مباشر · الجمعة 18 دجنبر، 08:33</div>
+          <h2>لوحة التعاونية</h2>
+          <p class="sub">شنو كتشوف COPAG من المساعد: الملف ديال الفلاح، الأسئلة اللي سول هاد السيمانة، و شحال من خدمة تنقص من الكول سنتر.</p>
+        </div>
+        <div class="coop-tag">التعاونية كاملة · هاد السيمانة</div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-bot"/></svg> أسئلة معالجة</div>
+          <div class="num" data-count="1284">1,284</div>
+          <div class="hint">هاد السيمانة · 88 منهم تحولو لتقني</div>
+        </div>
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-clock"/></svg> توفير فالكول سنتر</div>
+          <div class="num" data-count="214">214<small>ساعة</small></div>
+          <div class="hint">تقريبا 10 دقايق لكل سؤال ما بقاش فالتليفون</div>
+        </div>
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-users"/></svg> فلاح كيستعمل المساعد</div>
+          <div class="num" data-count="3860">3,860</div>
+          <div class="hint">من أصل 5,200 فلاح فالتعاونية</div>
+        </div>
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-shield"/></svg> جاوب بلا تدخل بشري</div>
+          <div class="num" data-count="93">93<small>%</small></div>
+          <div class="hint">1,196 من 1,284 سؤال</div>
+        </div>
+      </div>
+
+      <div class="coop-grid">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>ملف الفلاح</h3>
+              <p class="cap">هاد السيمانة · الاثنين 14 حتى الجمعة 18 دجنبر</p>
+            </div>
+            <span class="badge ok">نشيط</span>
+          </div>
+          <div class="farmer-top">
+            <div class="f-avatar">م أ</div>
+            <div>
+              <div class="f-name">محمد أوبيهي</div>
+              <div class="f-meta">
+                <span>رقم الفلاح <b>F-10482</b></span>
+                <span>مركز التجميع <b>T-07</b></span>
+                <span>دوار <b>أيت إبراهيم</b></span>
+                <span><b>8</b> بقرات</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-title">
+              <span class="t">اللترات نهار بنهار</span>
+              <span class="tot">المجموع <b>321 لتر</b> · المعدل <b>64</b> فالنهار</span>
+            </div>
+            <div class="chart">
+              <div class="col"><span class="v">62</span><div class="track"><i style="height:87%"></i></div><span class="d">الاثنين<br>14</span></div>
+              <div class="col"><span class="v">58</span><div class="track"><i style="height:82%"></i></div><span class="d">الثلاثاء<br>15</span></div>
+              <div class="col"><span class="v">71</span><div class="track"><i style="height:100%"></i></div><span class="d">الأربعاء<br>16</span></div>
+              <div class="col"><span class="v">66</span><div class="track"><i style="height:93%"></i></div><span class="d">الخميس<br>17</span></div>
+              <div class="col today"><span class="v">64</span><div class="track"><i style="height:90%"></i></div><span class="d">الجمعة<br>18</span></div>
+            </div>
+          </div>
+
+          <div class="mini-grid">
+            <div class="mini">
+              <div class="h"><svg class="i"><use href="#i-leaf"/></svg> الجودة</div>
+              <div class="big">3.8% <small>دهون</small></div>
+              <div class="qbar"><i style="width:76%"></i></div>
+              <div class="line">الحموضة 15 درجة · الخلايا الجسدية منخفضة</div>
+            </div>
+            <div class="mini">
+              <div class="h"><svg class="i"><use href="#i-bank"/></svg> الخلاص</div>
+              <div class="big">4,128.00 <small>درهم</small></div>
+              <div class="line">الثلاثاء 22 دجنبر · على 960 لتر من 1 حتى 15 دجنبر</div>
+              <div style="margin-top:8px"><span class="badge ok">مبرمجة</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>الأسئلة هاد السيمانة</h3>
+              <p class="cap">4 أسئلة · 3 تجاوبو آليا · 1 تحول لتقني</p>
+            </div>
+            <span class="badge grey">4</span>
+          </div>
+          <ul class="qlist">
+            <li class="q hidden" data-q="0">
+              <span class="qi">1</span>
+              <div class="qbody">
+                <div class="qt">شحال من لتر دخلو ليا هاد السيمانة؟</div>
+                <div class="qm"><span>08:12</span><span class="sep">·</span><span>جواب فـ 4 ثواني</span><span class="sep">·</span><span class="badge ok">جاوب الآلي</span></div>
+              </div>
+            </li>
+            <li class="q hidden" data-q="1">
+              <span class="qi">2</span>
+              <div class="qbody">
+                <div class="qt">فوقاش غادي يتخلص؟</div>
+                <div class="qm"><span>08:19</span><span class="sep">·</span><span>جواب فـ 5 ثواني</span><span class="sep">·</span><span class="badge ok">جاوب الآلي</span></div>
+              </div>
+            </li>
+            <li class="q hidden" data-q="2">
+              <span class="qi">3</span>
+              <div class="qbody">
+                <div class="qt">فوقاش تجيو تجمعو غدا؟</div>
+                <div class="qm"><span>08:24</span><span class="sep">·</span><span>جواب فـ 3 ثواني</span><span class="sep">·</span><span class="badge ok">جاوب الآلي</span></div>
+              </div>
+            </li>
+            <li class="q hidden" data-q="3">
+              <span class="qi">4</span>
+              <div class="qbody">
+                <div class="qt">البقرة عندها سخانة، شنو ندير؟</div>
+                <div class="qm"><span>08:31</span><span class="sep">·</span><span>نصيحة + طلب تقني <span dir="ltr">#T-2481</span></span><span class="sep">·</span><span class="badge warn">تحول لتقني</span></div>
+              </div>
+            </li>
+          </ul>
+          <p class="foot-note">كل سؤال كيتسجل بالملف ديال الفلاح. التقني كيوصلو الطلب بالسمية، الرقم، الدوار، و الحالة قبل ما يعيط.</p>
+        </section>
+      </div>
+
+      <div class="value-strip">
+        <div class="vs">
+          <span class="ic"><svg class="i"><use href="#i-bot"/></svg></span>
+          <div><b>3 من 4 أسئلة بلا تدخل بشري</b><span>هاد الفلاح وحدو، هاد الصباح.</span></div>
+        </div>
+        <div class="vs">
+          <span class="ic"><svg class="i"><use href="#i-clock"/></svg></span>
+          <div><b>تقريبا 35 دقيقة ديال الكول سنتر توفرو</b><span>4 مكالمات ما بقاش خاصين: 3 تجاوبو آليا و 1 تحول مباشرة لتقني.</span></div>
+        </div>
+        <div class="vs">
+          <span class="ic"><svg class="i"><use href="#i-stethoscope"/></svg></span>
+          <div><b>طلب تقني <span dir="ltr">#T-2481</span> مع المعلومات كاملة</b><span>محمد أوبيهي · 06 61 45 23 87 · دوار أيت إبراهيم. التقني حسن الإدريسي غادي يعيط فـ 15 دقيقة.</span></div>
+        </div>
+      </div>
+      <p class="foot-note">الأرقام فهاد الصفحة تجريبية و لكن متناسقة: نفس الفلاح، نفس السيمانة، نفس الخلاص فالهاتف و فلوحة التعاونية.</p>
+    </section>
+  </main>
+</div>
+<style>
+.ticket{background:#fff;border:1px solid rgba(10,107,61,.20);border-radius:14px;padding:11px 12px 20px;max-width:88%;box-shadow:0 8px 20px -14px rgba(10,107,61,.55)}
+.tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px dashed rgba(10,107,61,.22);margin-bottom:9px}
+.tk-brand{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--green)}
+.tk-brand .i{font-size:12px}
+.tk-badge{font-size:10px;font-weight:800;color:var(--amber);background:var(--amber-soft);padding:3px 7px;border-radius:6px}
+.tk-title{font-size:14px;font-weight:800;margin-bottom:9px;line-height:1.4;display:flex;align-items:center;gap:6px}
+.tk-title .tk-ok{font-size:15px;color:var(--green);flex:none}
+.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.tk-grid>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tk-grid span{font-size:10px;color:var(--muted)}
+.tk-grid b{font-size:12.2px;font-weight:700;line-height:1.35}
+.tk-foot{font-size:11.5px;color:var(--green);background:var(--green-soft);border-radius:9px;padding:7px 9px;margin-top:10px;line-height:1.5;font-weight:600}
+</style>
+<script>
+(function(){
+  var chat = document.getElementById('chat');
+  var TIMELINE = [
+    {who:'in',  time:'08:10', typing:900,  pause:600, text:'السلام عليكم محمد.\nأنا مساعد COPAG. سولني على الحليب، الخلاص، التجميع، ولا صحة البقر، و كنجاوبك بالدارجة.'},
+    {who:'out', time:'08:12', pause:650, text:'شحال من لتر دخلو ليا هاد السيمانة؟', q:0},
+    {who:'in',  time:'08:12', typing:1500, pause:700, text:'دخلو ليك 321 لتر هاد السيمانة من 14 حتى 18 دجنبر:\n• الاثنين 14: 62 لتر\n• الثلاثاء 15: 58 لتر\n• الأربعاء 16: 71 لتر\n• الخميس 17: 66 لتر\n• الجمعة 18: 64 لتر\nالمعدل: 64 لتر فالنهار'},
+    {who:'in',  time:'08:13', typing:800,  pause:750, text:'الدهون 3.8% و الحموضة 15 درجة، الجودة ديال الحليب مزيانة هاد السيمانة.'},
+    {who:'out', time:'08:19', pause:650, text:'فوقاش غادي يتخلص؟', q:1},
+    {who:'in',  time:'08:19', typing:1500, pause:800, text:'الدفعة الجاية نهار الثلاثاء 22 دجنبر.\nالمبلغ: 4,128.00 درهم على 960 لتر ديال الفترة من 1 حتى 15 دجنبر (4.30 درهم فاللتر).\nالفلوس كيدخلو للحساب البنكي نفس النهار.'},
+    {who:'out', time:'08:24', pause:650, text:'فوقاش تجيو تجمعو غدا؟', q:2},
+    {who:'in',  time:'08:24', typing:1400, pause:800, text:'غدا السبت 19 دجنبر، الشاحنة غادي تجي لدوار أيت إبراهيم بين 7:00 و 9:00 دالصباح.\nحط الحليب فالبراد قبل 7:00. إيلا تأخرات الشاحنة عيط على مركز التجميع: 0528 85 41 20.'},
+    {who:'out', time:'08:31', pause:700, text:'البقرة عندها سخانة، شنو ندير؟', q:3},
+    {who:'in',  time:'08:31', typing:1100, pause:600, text:'شحال قرات ليك الحرارة؟'},
+    {who:'out', time:'08:32', pause:600, text:'39.8'},
+    {who:'in',  time:'08:32', typing:1600, pause:750, text:'إيلا كانت السخانة فوق 39.5 درجة، هادي علامة على التهاب. دير هادشي دابا:\n• عزلها على البقرات لخرين\n• خليها فبلاصة ظليلة و عطيها الما\n• ما تصبش الحليب ديالها فالشاحنة حتى يشوفها الطبيب\n• سجل الحرارة و الوقت'},
+    {who:'in',  time:'08:32', typing:900,  pause:600, text:'هادشي تقني، غادي نوصلك دابا مع تقني ديال COPAG. ما محتاجش تعاود سميتك — المعلومات ديالك عندي.'},
+    {who:'ticket', time:'08:33', typing:1300, pause:300}
+  ];
+
+  var runId = 0;
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function scroll(){ chat.scrollTop = chat.scrollHeight + 2000; }
+  function reduced(){ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  function ticketHTML(){
+    return '<div class="tk-head"><span class="tk-brand"><svg class="i"><use href="#i-shield"/></svg> COPAG · طلب تقني</span><span class="tk-badge">مستعجل</span></div>' +
+      '<div class="tk-title"><svg class="i tk-ok"><use href="#i-check"/></svg> تسجل الطلب <span dir="ltr">#T-2481</span></div>' +
+      '<div class="tk-grid">' +
+        '<div><span>الفلاح</span><b>محمد أوبيهي</b></div>' +
+        '<div><span>الرقم</span><b dir="ltr">06 61 45 23 87</b></div>' +
+        '<div><span>الدوار</span><b>أيت إبراهيم</b></div>' +
+        '<div><span>الموضوع</span><b>سخانة عند بقرة · <span dir="ltr">39.8°C</span></b></div>' +
+      '</div>' +
+      '<div class="tk-foot">التقني حسن الإدريسي غادي يعيط ليك فـ 15 دقيقة</div>';
+  }
+
+  function bubbleEl(m){
+    var d = document.createElement('div');
+    d.className = 'msg ' + (m.who === 'out' ? 'out' : 'in');
+    var b = document.createElement('div');
+    b.className = 'bubble' + (m.who === 'ticket' ? ' ticket' : '');
+    if (m.who === 'ticket') { b.innerHTML = ticketHTML(); } else { b.textContent = m.text; }
+    var t = document.createElement('span');
+    t.className = 't';
+    t.innerHTML = m.time + (m.who === 'out' ? ' <span class="tick">✓✓</span>' : '');
+    b.appendChild(t);
+    d.appendChild(b);
+    return d;
+  }
+
+  function typingEl(){
+    var d = document.createElement('div');
+    d.className = 'msg in typing';
+    d.innerHTML = '<div class="bubble"><i></i><i></i><i></i></div>';
+    return d;
+  }
+
+  function revealQ(i){
+    var el = document.querySelector('.q[data-q="' + i + '"]');
+    if (el) { el.classList.remove('hidden'); }
+  }
+  function resetQ(){
+    document.querySelectorAll('.q').forEach(function(el){ el.classList.add('hidden'); });
+  }
+
+  async function play(){
+    var id = ++runId;
+    document.querySelectorAll('.msg').forEach(function(n){ n.remove(); });
+    resetQ();
+    scroll();
+    for (var i = 0; i < TIMELINE.length; i++) {
+      var m = TIMELINE[i];
+      if (id !== runId) return;
+      if (m.typing) {
+        var ty = typingEl();
+        chat.appendChild(ty); scroll();
+        await sleep(reduced() ? 120 : m.typing);
+        if (id !== runId) return;
+        ty.remove();
+      }
+      chat.appendChild(bubbleEl(m));
+      scroll();
+      if (m.q !== undefined) revealQ(m.q);
+      await sleep(reduced() ? 60 : (m.pause || 500));
+    }
+  }
+
+  function finishNow(){
+    runId++;
+    document.querySelectorAll('.msg').forEach(function(n){ n.remove(); });
+    TIMELINE.forEach(function(m){
+      chat.appendChild(bubbleEl(m));
+      if (m.q !== undefined) revealQ(m.q);
+    });
+    scroll();
+  }
+
+  function animateNum(el){
+    var node = el.firstChild;
+    if (!node || node.nodeType !== 3) return;
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if (isNaN(target)) return;
+    if (reduced()) { node.nodeValue = target.toLocaleString('en-US'); return; }
+    var start = null, dur = 900;
+    function step(ts){
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      node.nodeValue = Math.round(target * e).toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    setTimeout(function(){ node.nodeValue = target.toLocaleString('en-US'); }, dur + 120);
+  }
+  var kpisDone = false;
+  function animateKpis(){
+    if (kpisDone) return;
+    kpisDone = true;
+    document.querySelectorAll('.kpi .num').forEach(animateNum);
+  }
+
+  var current = 'farmer';
+  function setView(v){
+    current = v;
+    document.querySelectorAll('.seg button').forEach(function(b){
+      b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
+    });
+    document.querySelectorAll('.view').forEach(function(s){
+      s.classList.toggle('active', s.id === 'view-' + v);
+    });
+    if (v === 'coop') { finishNow(); animateKpis(); }
+    if (v === 'farmer') { scroll(); }
+    if (history.replaceState) { history.replaceState(null, '', v === 'coop' ? '#coop' : '#farmer'); }
+  }
+
+  document.querySelectorAll('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){ setView(b.dataset.view); });
+  });
+  document.getElementById('replay').addEventListener('click', function(){ play(); });
+
+  if (location.hash === '#coop') { setView('coop'); } else { play(); }
+})();
+</script>
+</body>
+</html>

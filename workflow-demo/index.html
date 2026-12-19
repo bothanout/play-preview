@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#008069">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Démo — Agent WhatsApp · Simozin</title>
+<style>
+  :root{
+    --wa-green:#008069;
+    --wa-green-dark:#005c4b;
+    --out:#d9fdd3;
+    --in:#ffffff;
+    --bg:#efeae2;
+    --ink:#111b21;
+    --muted:#667781;
+    --tick:#53bdeb;
+    --chat-h:100dvh;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:#0b141a;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .phone{
+    position:relative;
+    width:100%;max-width:420px;
+    height:var(--chat-h);
+    max-height:900px;
+    display:flex;flex-direction:column;
+    background:var(--bg);
+    overflow:hidden;
+  }
+  @media (min-width:520px){
+    .phone{border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.55);height:min(880px,100dvh);}
+    body{background:radial-gradient(120% 90% at 50% 0%,#17332f 0%,#0b141a 60%)}
+  }
+
+  /* ---------- header ---------- */
+  .wa-header{
+    background:var(--wa-green);
+    color:#fff;
+    display:flex;align-items:center;gap:8px;
+    padding:10px 10px 10px 4px;
+    padding-top:calc(10px + env(safe-area-inset-top));
+    flex:0 0 auto;
+    z-index:5;
+    box-shadow:0 1px 3px rgba(0,0,0,.18);
+  }
+  .icon-btn{
+    background:none;border:0;color:#fff;font-size:20px;line-height:1;
+    width:38px;height:38px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;opacity:.95;
+  }
+  .icon-btn:active{background:rgba(255,255,255,.16)}
+  .back{font-size:26px;padding-bottom:4px}
+  .avatar{
+    width:38px;height:38px;border-radius:50%;
+    background:#c9e9d8;color:#075e54;
+    font-weight:700;font-size:14px;letter-spacing:.3px;
+    display:flex;align-items:center;justify-content:center;
+    flex:0 0 auto;
+  }
+  .who{flex:1;min-width:0;margin-left:2px}
+  .name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status{font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hdr-actions{display:flex;align-items:center;gap:2px}
+  .badge-demo{
+    font-size:9.5px;letter-spacing:1.2px;font-weight:700;
+    background:rgba(255,255,255,.18);
+    padding:3px 6px;border-radius:5px;margin-right:2px;
+  }
+
+  /* ---------- chat ---------- */
+  .chat{
+    flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
+    padding:10px 8px 16px;
+    background-color:var(--bg);
+    background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23c9bcae' stroke-width='1.1' opacity='0.28'%3E%3Cpath d='M12 20c6-6 14-4 16 2s-4 12-10 10'/%3E%3Ccircle cx='92' cy='24' r='7'/%3E%3Cpath d='M96 70c4 4 4 12-2 14s-12-2-12-8'/%3E%3Cpath d='M30 78l10 10M40 78L30 88'/%3E%3Cpath d='M64 46c8 0 12 8 8 14'/%3E%3Cpath d='M18 104c8-4 14 2 12 8'/%3E%3Crect x='76' y='98' width='14' height='10' rx='3'/%3E%3C/g%3E%3C/svg%3E");
+    background-size:120px 120px;
+    scroll-behavior:smooth;
+    -webkit-overflow-scrolling:touch;
+  }
+  .chip{
+    margin:4px auto 10px;max-width:86%;
+    background:#e2f0e6;color:#3b5c4f;
+    font-size:11.5px;text-align:center;
+    padding:5px 10px;border-radius:8px;
+    box-shadow:0 1px 1px rgba(0,0,0,.06);
+    width:fit-content;line-height:1.35;
+  }
+  .chip b{font-weight:600}
+  .day-chip{
+    margin:2px auto 6px;width:fit-content;
+    background:#e2f0e6;color:#3b5c4f;
+    font-size:11.5px;letter-spacing:.3px;
+    padding:5px 12px;border-radius:8px;
+    box-shadow:0 1px 1px rgba(0,0,0,.06);
+  }
+  .row{display:flex;margin-bottom:5px;padding:0 2px}
+  .row.out{justify-content:flex-end}
+  .bubble{
+    position:relative;max-width:82%;
+    border-radius:8px;padding:6px 9px 7px;
+    font-size:15px;line-height:1.38;
+    box-shadow:0 1px .5px rgba(11,20,26,.13);
+    white-space:pre-wrap;word-wrap:break-word;
+    animation:pop .18s cubic-bezier(.2,.7,.3,1);
+  }
+  @keyframes pop{from{transform:translateY(7px)}to{transform:none}}
+  .row.in .bubble{background:var(--in);border-top-left-radius:2px}
+  .row.out .bubble{background:var(--out);border-top-right-radius:2px}
+  .bubble .meta{
+    float:right;margin:6px 0 -2px 10px;
+    font-size:11px;color:#667781;
+    display:inline-flex;align-items:center;gap:3px;
+    line-height:1;
+  }
+  .ticks{width:16px;height:11px;display:inline-block;vertical-align:-1px}
+  .ticks svg{width:16px;height:11px;display:block}
+  .ticks path{stroke:#8696a0}
+  .ticks.read path{stroke:var(--tick)}
+  .row.in .bubble::after{
+    content:"";position:absolute;left:-7px;top:0;
+    width:0;height:0;
+    border-top:0 solid transparent;
+    border-bottom:10px solid transparent;
+    border-right:8px solid var(--in);
+  }
+  .row.out .bubble::after{
+    content:"";position:absolute;right:-7px;top:0;
+    width:0;height:0;
+    border-top:0 solid transparent;
+    border-bottom:10px solid transparent;
+    border-left:8px solid var(--out);
+  }
+  .typing{display:inline-flex;gap:4px;align-items:center;height:12px;padding:2px 2px 0}
+  .typing i{
+    width:6px;height:6px;border-radius:50%;background:#9aa7ae;display:block;
+    animation:bounce 1.1s infinite ease-in-out;
+  }
+  .typing i:nth-child(2){animation-delay:.16s}
+  .typing i:nth-child(3){animation-delay:.32s}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.6}30%{transform:translateY(-4px);opacity:1}}
+
+  /* ---------- composer ---------- */
+  .composer{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    padding:6px 8px;
+    padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    background:var(--bg);
+  }
+  .field{
+    flex:1;background:#fff;border-radius:22px;
+    padding:10px 14px;font-size:15px;color:#9aa7ae;
+    box-shadow:0 1px 2px rgba(0,0,0,.07);
+  }
+  .mic{
+    width:44px;height:44px;border-radius:50%;
+    background:var(--wa-green);color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 3px rgba(0,0,0,.15);
+    flex:0 0 auto;
+  }
+  .mic svg{width:20px;height:20px}
+
+  /* ---------- launcher ---------- */
+  .launcher{
+    position:absolute;inset:0;z-index:20;
+    background:linear-gradient(180deg,#0d2b26 0%,#08181a 100%);
+    color:#eaf5ef;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:26px 22px;gap:14px;
+    transition:opacity .25s ease, visibility .25s;
+  }
+  .launcher.hidden{display:none}
+  .launcher h1{
+    font-size:20px;font-weight:650;margin:0 0 2px;letter-spacing:-.2px;
+  }
+  .launcher p{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:#a9c4ba}
+  .card{
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:14px;padding:14px 15px;
+    display:flex;gap:12px;align-items:center;
+    cursor:pointer;text-align:left;color:inherit;font:inherit;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .card:active{transform:scale(.985);background:rgba(255,255,255,.12)}
+  .card .ico{
+    width:40px;height:40px;border-radius:11px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    background:#0f7d6b;font-size:19px;
+  }
+  .card .t{font-size:14.5px;font-weight:600;margin-bottom:2px}
+  .card .d{font-size:12.5px;color:#a9c4ba;line-height:1.4}
+  .launcher .fine{
+    margin-top:6px;font-size:11px;color:#6f8a80;line-height:1.5;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="wa-header">
+    <button class="icon-btn back" aria-label="Retour">&#8249;</button>
+    <div class="avatar" id="avatar">RG</div>
+    <div class="who">
+      <div class="name" id="bizName">Riad Grill · Agadir</div>
+      <div class="status" id="bizStatus">en ligne</div>
+    </div>
+    <div class="hdr-actions">
+      <span class="badge-demo">DÉMO</span>
+      <button class="icon-btn" id="replayBtn" aria-label="Rejouer">&#8635;</button>
+    </div>
+  </header>
+
+  <main class="chat" id="chat"></main>
+
+  <footer class="composer">
+    <div class="field">Message</div>
+    <div class="mic" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>
+    </div>
+  </footer>
+
+  <div class="launcher" id="launcher">
+    <h1>Démo — agent WhatsApp</h1>
+    <p>Deux exemples réels de ce que l'agent fait pour un commerce : il répond, prend la commande ou le rendez-vous, confirme le prix et l'heure. Aucune intervention humaine.</p>
+    <button class="card" data-scenario="restaurant">
+      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M16 3c-1.6 1.2-2.2 3-2.2 5.2 0 1.7.8 2.8 2.2 3V21"/></svg></div>
+      <div>
+        <div class="t">Restaurant — commande livrée</div>
+        <div class="d">Le client commande sur WhatsApp, l'agent répond, chiffre, confirme l'adresse et l'heure.</div>
+      </div>
+    </button>
+    <button class="card" data-scenario="clinic">
+      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div>
+      <div>
+        <div class="t">Clinique — prise de rendez-vous</div>
+        <div class="d">Créneaux, tarif, confirmation et rappel, sans passer par la réception.</div>
+      </div>
+    </button>
+    <div class="fine">Démo construite par Simozin · fonctionne hors ligne · aucune connexion à WhatsApp · les noms et chiffres sont fictifs.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const SCENARIOS = {
+    restaurant: {
+      name: "Riad Grill · Agadir",
+      initials: "RG",
+      avatarBg: "#c9e9d8",
+      avatarInk: "#075e54",
+      intro: "Démo · commande WhatsApp traitée par l'agent",
+      messages: [
+        {from:"c", text:"Bonsoir 👋", t:"20:38"},
+        {from:"c", text:"Vous livrez vers Founty ? Et c'est ouvert jusqu'à quelle heure ?", t:"20:38"},
+        {from:"a", text:"Bonsoir ! Oui, on livre à Founty, Hay Mohammadi et Talborjt 🛵\nCuisine ouverte jusqu'à 23h30, dernière commande à 23h00.", t:"20:38"},
+        {from:"c", text:"Parfait. Je prends 2 tacos poulet, 1 pizza margherita et 1 Coca 1,5 L", t:"20:40"},
+        {from:"a", text:"C'est noté ✅\n• 2 Tacos poulet — 90 DH\n• 1 Pizza Margherita — 55 DH\n• 1 Coca 1,5 L — 15 DH\nSous-total : 160 DH\nLivraison : 10 DH\nTotal : 170 DH\n\nAdresse exacte à Founty, s'il vous plaît ?", t:"20:40"},
+        {from:"c", text:"Résidence Al Manar, Bloc B, appt 12, 2e étage", t:"20:41"},
+        {from:"a", text:"Merci 🙏 Commande n°A-2417 confirmée.\nTotal : 170 DH — espèces ou carte à la livraison.\nDépart cuisine : 20h55 · Livraison estimée : 21h05.\nLe livreur vous appelle en arrivant.", t:"20:41"},
+        {sys:"Commande enregistrée dans le tableau de suivi · cuisine notifiée · livreur assigné"},
+        {from:"c", text:"Nadi, chokran 🙏", t:"20:42"},
+        {from:"a", text:"Avec plaisir 🌙 Bon appétit !\nPour modifier ou annuler, répondez « annuler » avant 20h50.", t:"20:42"}
+      ]
+    },
+    clinic: {
+      name: "Cabinet Dr. Bennani",
+      initials: "DB",
+      avatarBg: "#d7e6f7",
+      avatarInk: "#134a7c",
+      intro: "Démo · rendez-vous pris par l'agent",
+      messages: [
+        {from:"c", text:"Bonjour, le Dr. Bennani consulte demain matin ?", t:"09:12"},
+        {from:"a", text:"Bonjour 👋 Oui, demain de 9h à 13h.\nIl reste deux créneaux : 9h30 et 11h15.\nConsultation : 250 DH, réglable sur place (espèces, carte ou AMO).", t:"09:12"},
+        {from:"c", text:"11h15 alors, c'est pour un contrôle", t:"09:13"},
+        {from:"a", text:"Très bien ✅\nDr. Bennani — demain 11h15\nMotif : contrôle\n\nNom et téléphone du patient ?", t:"09:13"},
+        {from:"c", text:"Yassine El Amrani, 06 61 22 33 44", t:"09:15"},
+        {from:"a", text:"Rendez-vous confirmé 🙏\nYassine El Amrani — demain 11h15\nCabinet Al Amal, Av. Hassan II, Agadir (2e étage).\n\nMerci d'arriver 10 minutes avant avec la carte d'assurance.", t:"09:15"},
+        {sys:"Rendez-vous ajouté à l'agenda du Dr. Bennani · rappel programmé à 18h00"},
+        {from:"c", text:"Merci beaucoup", t:"09:16"},
+        {from:"a", text:"Bonne journée ! Pour déplacer le rendez-vous, répondez « modifier ».", t:"09:16"}
+      ]
+    }
+  };
+
+  const chat = document.getElementById('chat');
+  const launcher = document.getElementById('launcher');
+  const bizName = document.getElementById('bizName');
+  const bizStatus = document.getElementById('bizStatus');
+  const avatar = document.getElementById('avatar');
+  const replayBtn = document.getElementById('replayBtn');
+
+  const params = new URLSearchParams(location.search);
+  const still = params.get('still') === '1';
+  const speed = Number(params.get('speed') || 1);
+  let current = null;
+  let timers = [];
+  let running = false;
+
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function toBottom(){ requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; }); }
+  function wait(ms){ return new Promise(r => timers.push(setTimeout(r, ms))); }
+
+  const TICKS = '<span class="ticks"><svg viewBox="0 0 16 11"><path d="M11.07.65 4.9 6.82 2.4 4.32l-.72.72 3.22 3.22L11.79 1.37z" fill="none" stroke-width="1.3"/><path d="M15.07.65 8.9 6.82 8.2 6.12l-.72.72 1.42 1.42L15.79 1.37z" fill="none" stroke-width="1.3"/></svg></span>';
+
+  function addSystem(text){
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.textContent = text;
+    chat.appendChild(chip);
+    toBottom();
+  }
+
+  function addMessage(msg, instant){
+    const row = document.createElement('div');
+    row.className = 'row ' + (msg.from === 'a' ? 'out' : 'in');
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.innerHTML = msg.text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.innerHTML = msg.t + (msg.from === 'a' ? ' ' + TICKS : '');
+    b.appendChild(meta);
+    row.appendChild(b);
+    chat.appendChild(row);
+    toBottom();
+
+    if (msg.from === 'a' && !instant){
+      const ticks = b.querySelector('.ticks');
+      if (ticks){
+        setTimeout(()=>{ ticks.classList.add('read'); }, 1100);
+      }
+    } else if (msg.from === 'a'){
+      const ticks = b.querySelector('.ticks');
+      if (ticks) ticks.classList.add('read');
+    }
+    return row;
+  }
+
+  function showTyping(){
+    const row = document.createElement('div');
+    row.className = 'row out';
+    row.dataset.typing = '1';
+    row.innerHTML = '<div class="bubble" style="padding:9px 12px"><span class="typing"><i></i><i></i><i></i></span></div>';
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+    return row;
+  }
+
+  async function play(key){
+    const sc = SCENARIOS[key];
+    if (!sc) return;
+    current = key;
+    running = true;
+    clearTimers();
+    chat.innerHTML = '';
+    bizName.textContent = sc.name;
+    bizStatus.textContent = 'en ligne';
+    avatar.textContent = sc.initials;
+    avatar.style.background = sc.avatarBg;
+    avatar.style.color = sc.avatarInk;
+    const day = document.createElement('div');
+    day.className = 'day-chip';
+    day.textContent = "Aujourd'hui";
+    chat.appendChild(day);
+    addSystem(sc.intro);
+
+    for (const m of sc.messages){
+      if (!running) return;
+      if (m.sys){ addSystem(m.sys); if (!still) await wait(700/speed); continue; }
+      if (m.from === 'a'){
+        const typingMs = still ? 0 : Math.min(2400, 700 + m.text.length * 22) / speed;
+        let row = null;
+        if (!still){ row = showTyping(); bizStatus.textContent = "en train d'écrire…"; await wait(typingMs); row.remove(); bizStatus.textContent = "en ligne"; }
+        addMessage(m, still);
+        if (!still) await wait(420/speed);
+      } else {
+        if (!still) await wait(900/speed);
+        addMessage(m, still);
+        if (!still) await wait(520/speed);
+      }
+    }
+    bizStatus.textContent = 'en ligne · répond en 3 s';
+    toBottom();
+    setTimeout(()=>{ chat.scrollTop = chat.scrollHeight; }, 60);
+    running = false;
+  }
+
+  launcher.addEventListener('click', (e)=>{
+    const card = e.target.closest('[data-scenario]');
+    if (!card) return;
+    launcher.classList.add('hidden');
+    play(card.dataset.scenario);
+  });
+
+  replayBtn.addEventListener('click', ()=>{
+    if (current) play(current);
+  });
+
+  const start = params.get('s');
+  if (start && SCENARIOS[start]){
+    launcher.classList.add('hidden');
+    play(start);
+  }
+})();
+</script>
+</body>
+</html>

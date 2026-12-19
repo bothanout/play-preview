@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#008069">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Démo — Agent WhatsApp · location de voiture · Simozin</title>
+<title>Démo — agent WhatsApp · location et immobilier · Simozin</title>
 <style>
   :root{
     --wa-green:#008069;
@@ -180,6 +180,7 @@
     transition:opacity .25s ease, visibility .25s;
   }
   .launcher.hidden{display:none}
+  .grp{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#7fa398;font-weight:700;margin:6px 0 -2px}
   .launcher h1{
     font-size:20px;font-weight:650;margin:0 0 2px;letter-spacing:-.2px;
   }
@@ -231,22 +232,40 @@
 
   <div class="launcher" id="launcher">
     <h1>Démo — agent WhatsApp</h1>
-    <p>Ce que l'agent fait pour une agence de location : il répond à la demande, vérifie les dates, donne le prix, note l'heure et le lieu de prise en charge et confirme la réservation. Aucune intervention humaine, en français comme en anglais.</p>
+    <p>Deux métiers, deux conversations : une agence de location de voitures et une agence immobilière. L'agent répond, donne le prix et la disponibilité, puis confirme la réservation ou la visite — en français comme en anglais.</p>
+    <div class="grp">Location de voitures</div>
     <button class="card" data-scenario="rental_fr">
-      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M16 3c-1.6 1.2-2.2 3-2.2 5.2 0 1.7.8 2.8 2.2 3V21"/></svg></div>
+      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M4 16v-3l2-5h12l2 5v3M6 16h12M7 19h2M15 19h2"/><circle cx="7.5" cy="16" r="1.2"/><circle cx="16.5" cy="16" r="1.2"/></svg></div>
       <div>
         <div class="t">Location — demande en français</div>
         <div class="d">Un touriste demande une automatique pour ses dates. L'agent chiffre, confirme l'aéroport et le numéro de réservation.</div>
       </div>
     </button>
     <button class="card" data-scenario="rental_en">
-      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div>
+      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M4 16v-3l2-5h12l2 5v3M6 16h12M7 19h2M15 19h2"/><circle cx="7.5" cy="16" r="1.2"/><circle cx="16.5" cy="16" r="1.2"/></svg></div>
       <div>
         <div class="t">Car rental — enquiry in English</div>
         <div class="d">The same conversation in English, with the flight number, the deposit and the pickup time.</div>
       </div>
     </button>
-    <div class="fine">Démo construite par Simozin · fonctionne hors ligne · aucune connexion à WhatsApp · agence, tarifs et réservation fictifs.</div>
+
+    <div class="grp">Immobilier</div>
+    <button class="card" data-scenario="immo_fr">
+      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M4 11l8-6 8 6v9H4z"/><path d="M9 20v-6h6v6"/></svg></div>
+      <div>
+        <div class="t">Immobilier — acheteur en français</div>
+        <div class="d">Un acheteur demande l'appartement, l'agent donne surface, prix et titre, et fixe la visite.</div>
+      </div>
+    </button>
+    <button class="card" data-scenario="immo_en">
+      <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M4 11l8-6 8 6v9H4z"/><path d="M9 20v-6h6v6"/></svg></div>
+      <div>
+        <div class="t">Real estate — buyer in English</div>
+        <div class="d">Same property, same answers, at 9 pm, in English — the viewing gets booked.</div>
+      </div>
+    </button>
+
+    <div class="fine">Démo construite par Simozin · fonctionne hors ligne · aucune connexion à WhatsApp · agences, biens, tarifs et réservations fictifs.</div>
   </div>
 </div>
 
@@ -289,6 +308,49 @@
         {sys:"Booking AG-4821 saved to the schedule · driver assigned"},
         {from:"c", text:"Perfect, thank you 🙏", t:"10:17"},
         {from:"a", text:"You're welcome 🌞 To change or cancel, reply “modify” up to 24 h before pickup, free of charge.", t:"10:17"}
+      ]
+    }
+    ,
+    immo_fr: {
+      name: "Souss Immo · Agadir",
+      initials: "SI",
+      avatarBg: "#e6dfd2",
+      avatarInk: "#5b4a2e",
+      intro: "Démo · demande d'achat traitée par l'agent",
+      messages: [
+        {from:"c", text:"Bonsoir, j'ai vu votre annonce : appartement 2 chambres à Founty. Toujours disponible ?", t:"22:41"},
+        {from:"c", text:"C'est pour un achat. Budget autour de 1,2 M DH.", t:"22:41"},
+        {from:"a", text:"Bonsoir 👋 Oui, il est disponible.\nAppartement 2 chambres — Founty, 96 m²\n3e étage avec ascenseur · 2 salles de bain · terrasse 12 m² · parking en sous-sol\nPrix : 1 250 000 DH (frais de notaire en plus, environ 6 %)\nTitre foncier en règle, immeuble de 2019.", t:"22:42"},
+        {from:"c", text:"La terrasse donne sur quoi ? Et on peut visiter quand ?", t:"22:44"},
+        {from:"a", text:"La terrasse est au sud-ouest, sur les jardins, pas sur la route.\nPour la visite : demain 11h ou samedi 16h. Vous êtes à Agadir à partir de quand ?", t:"22:44"},
+        {from:"c", text:"Nous arrivons jeudi. Samedi 16h, parfait.", t:"22:46"},
+        {from:"a", text:"C'est noté ✅\nVisite samedi 16h00 — Appartement Founty, 96 m², 1 250 000 DH\nRendez-vous à l'agence 12 minutes avant, je vous envoie la localisation.\nVotre nom et un numéro WhatsApp, s'il vous plaît ?", t:"22:46"},
+        {from:"c", text:"Marc Delaunay, +33 6 12 34 56 78", t:"22:48"},
+        {from:"a", text:"Merci M. Delaunay. Visite confirmée samedi 16h, avec un agent francophone.\nJe peux aussi vous envoyer 3 autres biens dans votre budget avant la visite. Plutôt appartement ou villa ?", t:"22:48"},
+        {sys:"Visite enregistrée dans l'agenda de l'agence · fiche client créée"},
+        {from:"c", text:"Appartement, si possible avec vue mer.", t:"22:49"},
+        {from:"a", text:"Parfait 🌊 Je prépare une sélection de 3 appartements vue mer entre 1,1 et 1,3 M DH et je vous l'envoie demain matin, avant la visite.", t:"22:49"}
+      ]
+    },
+    immo_en: {
+      name: "Souss Immo · Agadir",
+      initials: "SI",
+      avatarBg: "#e6dfd2",
+      avatarInk: "#5b4a2e",
+      intro: "Demo · purchase enquiry handled by the agent",
+      messages: [
+        {from:"c", text:"Hi, I saw your listing for a 2-bedroom apartment in Founty. Is it still available?", t:"21:03"},
+        {from:"c", text:"We are buying, not renting. Budget around 1.2M MAD.", t:"21:03"},
+        {from:"a", text:"Hello 👋 Yes, it is available.\n2-bedroom apartment — Founty, 96 m²\n3rd floor with lift · 2 bathrooms · 12 m² terrace · underground parking\nPrice: 1,250,000 MAD (notary fees extra, about 6%)\nClean title deed, building from 2019.", t:"21:04"},
+        {from:"c", text:"What does the terrace face? And when can we view it?", t:"21:06"},
+        {from:"a", text:"The terrace faces south-west over the gardens, not the road.\nFor a viewing: tomorrow 11 am or Saturday 4 pm. When do you arrive in Agadir?", t:"21:06"},
+        {from:"c", text:"We arrive on Thursday. Saturday 4 pm works.", t:"21:08"},
+        {from:"a", text:"Noted ✅\nViewing Saturday 4:00 pm — Founty apartment, 96 m², 1,250,000 MAD\nPlease come to the office 12 minutes before; I will send the location.\nYour name and a WhatsApp number?", t:"21:08"},
+        {from:"c", text:"Marc Delaunay, +33 6 12 34 56 78", t:"21:10"},
+        {from:"a", text:"Thank you Mr Delaunay. Viewing confirmed for Saturday 4 pm, with an English-speaking agent.\nI can also send you 3 other properties in your budget before the viewing. Apartment or villa?", t:"21:10"},
+        {sys:"Viewing saved to the agency calendar · client record created"},
+        {from:"c", text:"Apartment, sea view if possible.", t:"21:11"},
+        {from:"a", text:"Perfect 🌊 I will prepare 3 sea-view apartments between 1.1M and 1.3M MAD and send them tomorrow morning, before the viewing.", t:"21:11"}
       ]
     }
   };

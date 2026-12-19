@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#008069">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Démo — Agent WhatsApp · Simozin</title>
+<title>Démo — Agent WhatsApp · location de voiture · Simozin</title>
 <style>
   :root{
     --wa-green:#008069;
@@ -84,7 +84,7 @@
     background-color:var(--bg);
     background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23c9bcae' stroke-width='1.1' opacity='0.28'%3E%3Cpath d='M12 20c6-6 14-4 16 2s-4 12-10 10'/%3E%3Ccircle cx='92' cy='24' r='7'/%3E%3Cpath d='M96 70c4 4 4 12-2 14s-12-2-12-8'/%3E%3Cpath d='M30 78l10 10M40 78L30 88'/%3E%3Cpath d='M64 46c8 0 12 8 8 14'/%3E%3Cpath d='M18 104c8-4 14 2 12 8'/%3E%3Crect x='76' y='98' width='14' height='10' rx='3'/%3E%3C/g%3E%3C/svg%3E");
     background-size:120px 120px;
-    scroll-behavior:smooth;
+
     -webkit-overflow-scrolling:touch;
   }
   .chip{
@@ -209,9 +209,9 @@
 <div class="phone">
   <header class="wa-header">
     <button class="icon-btn back" aria-label="Retour">&#8249;</button>
-    <div class="avatar" id="avatar">RG</div>
+    <div class="avatar" id="avatar">AW</div>
     <div class="who">
-      <div class="name" id="bizName">Riad Grill · Agadir</div>
+      <div class="name" id="bizName">Agadir Wheels · Agadir</div>
       <div class="status" id="bizStatus">en ligne</div>
     </div>
     <div class="hdr-actions">
@@ -231,63 +231,64 @@
 
   <div class="launcher" id="launcher">
     <h1>Démo — agent WhatsApp</h1>
-    <p>Deux exemples réels de ce que l'agent fait pour un commerce : il répond, prend la commande ou le rendez-vous, confirme le prix et l'heure. Aucune intervention humaine.</p>
-    <button class="card" data-scenario="restaurant">
+    <p>Ce que l'agent fait pour une agence de location : il répond à la demande, vérifie les dates, donne le prix, note l'heure et le lieu de prise en charge et confirme la réservation. Aucune intervention humaine, en français comme en anglais.</p>
+    <button class="card" data-scenario="rental_fr">
       <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11M16 3c-1.6 1.2-2.2 3-2.2 5.2 0 1.7.8 2.8 2.2 3V21"/></svg></div>
       <div>
-        <div class="t">Restaurant — commande livrée</div>
-        <div class="d">Le client commande sur WhatsApp, l'agent répond, chiffre, confirme l'adresse et l'heure.</div>
+        <div class="t">Location — demande en français</div>
+        <div class="d">Un touriste demande une automatique pour ses dates. L'agent chiffre, confirme l'aéroport et le numéro de réservation.</div>
       </div>
     </button>
-    <button class="card" data-scenario="clinic">
+    <button class="card" data-scenario="rental_en">
       <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></div>
       <div>
-        <div class="t">Clinique — prise de rendez-vous</div>
-        <div class="d">Créneaux, tarif, confirmation et rappel, sans passer par la réception.</div>
+        <div class="t">Car rental — enquiry in English</div>
+        <div class="d">The same conversation in English, with the flight number, the deposit and the pickup time.</div>
       </div>
     </button>
-    <div class="fine">Démo construite par Simozin · fonctionne hors ligne · aucune connexion à WhatsApp · les noms et chiffres sont fictifs.</div>
+    <div class="fine">Démo construite par Simozin · fonctionne hors ligne · aucune connexion à WhatsApp · agence, tarifs et réservation fictifs.</div>
   </div>
 </div>
 
 <script>
 (function(){
   const SCENARIOS = {
-    restaurant: {
-      name: "Riad Grill · Agadir",
-      initials: "RG",
-      avatarBg: "#c9e9d8",
-      avatarInk: "#075e54",
-      intro: "Démo · commande WhatsApp traitée par l'agent",
+    rental_fr: {
+      name: "Agadir Wheels · Agadir",
+      initials: "AW",
+      avatarBg: "#cfe6df",
+      avatarInk: "#0b4a3f",
+      intro: "Démo · demande de location traitée par l'agent",
       messages: [
-        {from:"c", text:"Bonsoir 👋", t:"20:38"},
-        {from:"c", text:"Vous livrez vers Founty ? Et c'est ouvert jusqu'à quelle heure ?", t:"20:38"},
-        {from:"a", text:"Bonsoir ! Oui, on livre à Founty, Hay Mohammadi et Talborjt 🛵\nCuisine ouverte jusqu'à 23h30, dernière commande à 23h00.", t:"20:38"},
-        {from:"c", text:"Parfait. Je prends 2 tacos poulet, 1 pizza margherita et 1 Coca 1,5 L", t:"20:40"},
-        {from:"a", text:"C'est noté ✅\n• 2 Tacos poulet — 90 DH\n• 1 Pizza Margherita — 55 DH\n• 1 Coca 1,5 L — 15 DH\nSous-total : 160 DH\nLivraison : 10 DH\nTotal : 170 DH\n\nAdresse exacte à Founty, s'il vous plaît ?", t:"20:40"},
-        {from:"c", text:"Résidence Al Manar, Bloc B, appt 12, 2e étage", t:"20:41"},
-        {from:"a", text:"Merci 🙏 Commande n°A-2417 confirmée.\nTotal : 170 DH — espèces ou carte à la livraison.\nDépart cuisine : 20h55 · Livraison estimée : 21h05.\nLe livreur vous appelle en arrivant.", t:"20:41"},
-        {sys:"Commande enregistrée dans le tableau de suivi · cuisine notifiée · livreur assigné"},
-        {from:"c", text:"Nadi, chokran 🙏", t:"20:42"},
-        {from:"a", text:"Avec plaisir 🌙 Bon appétit !\nPour modifier ou annuler, répondez « annuler » avant 20h50.", t:"20:42"}
+        {from:"c", text:"Bonjour, vous avez une automatique du 28 décembre au 2 janvier ?", t:"22:47"},
+        {from:"c", text:"On arrive à l'aéroport Al Massira à 14h30.", t:"22:47"},
+        {from:"a", text:"Bonjour 👋 Oui, deux automatiques sont libres sur ces dates : Dacia Stepway et Hyundai i20.\n28 déc. 14h30 → 2 janv. 14h30 = 5 jours.\nStepway : 320 DH/jour, soit 1 600 DH.\ni20 : 380 DH/jour, soit 1 900 DH.\nCaution 3 000 DH (empreinte carte), assurance tous risques et kilométrage illimité inclus.", t:"22:48"},
+        {from:"c", text:"La Stepway me va. On peut récupérer la voiture à l'aéroport ?", t:"22:49"},
+        {from:"a", text:"Oui, la prise en charge à Al Massira est incluse ✅\nRéservation AG-4821 :\nDacia Stepway automatique\n28/12 14h30 → 02/01 14h30\nTotal 1 600 DH + caution 3 000 DH\nPermis et passeport à présenter.\nNotre chauffeur vous attend au terminal avec votre nom. Quel est votre numéro de vol ?", t:"22:49"},
+        {from:"c", text:"Vol TO3518, de Paris.", t:"22:51"},
+        {from:"a", text:"C'est noté ✈️ TO3518, atterrissage 14h20. Le chauffeur sera là à 14h20 et vous appelle sur ce numéro.\nPaiement sur place (carte ou espèces), ou lien de paiement si vous préférez.", t:"22:51"},
+        {sys:"Réservation AG-4821 enregistrée dans le planning · chauffeur assigné"},
+        {from:"c", text:"Parfait, merci beaucoup 🙏", t:"22:52"},
+        {from:"a", text:"Avec plaisir 🌞 Pour modifier ou annuler : répondez « modifier » jusqu'à 24 h avant, sans frais.", t:"22:52"}
       ]
     },
-    clinic: {
-      name: "Cabinet Dr. Bennani",
-      initials: "DB",
-      avatarBg: "#d7e6f7",
-      avatarInk: "#134a7c",
-      intro: "Démo · rendez-vous pris par l'agent",
+    rental_en: {
+      name: "Agadir Wheels · Agadir",
+      initials: "AW",
+      avatarBg: "#cfe6df",
+      avatarInk: "#0b4a3f",
+      intro: "Demo · rental enquiry handled by the agent",
       messages: [
-        {from:"c", text:"Bonjour, le Dr. Bennani consulte demain matin ?", t:"09:12"},
-        {from:"a", text:"Bonjour 👋 Oui, demain de 9h à 13h.\nIl reste deux créneaux : 9h30 et 11h15.\nConsultation : 250 DH, réglable sur place (espèces, carte ou AMO).", t:"09:12"},
-        {from:"c", text:"11h15 alors, c'est pour un contrôle", t:"09:13"},
-        {from:"a", text:"Très bien ✅\nDr. Bennani — demain 11h15\nMotif : contrôle\n\nNom et téléphone du patient ?", t:"09:13"},
-        {from:"c", text:"Yassine El Amrani, 06 61 22 33 44", t:"09:15"},
-        {from:"a", text:"Rendez-vous confirmé 🙏\nYassine El Amrani — demain 11h15\nCabinet Al Amal, Av. Hassan II, Agadir (2e étage).\n\nMerci d'arriver 10 minutes avant avec la carte d'assurance.", t:"09:15"},
-        {sys:"Rendez-vous ajouté à l'agenda du Dr. Bennani · rappel programmé à 18h00"},
-        {from:"c", text:"Merci beaucoup", t:"09:16"},
-        {from:"a", text:"Bonne journée ! Pour déplacer le rendez-vous, répondez « modifier ».", t:"09:16"}
+        {from:"c", text:"Hi, do you have an automatic car from 28 December to 2 January?", t:"10:12"},
+        {from:"c", text:"We land at Al Massira airport at 2:30 pm.", t:"10:12"},
+        {from:"a", text:"Hello 👋 Yes, two automatics are free on those dates: Dacia Stepway and Hyundai i20.\n28 Dec 2:30 pm → 2 Jan 2:30 pm = 5 days.\nStepway: 320 MAD/day, 1,600 MAD total.\ni20: 380 MAD/day, 1,900 MAD total.\nDeposit 3,000 MAD (card pre-authorisation), full insurance and unlimited mileage included.", t:"10:13"},
+        {from:"c", text:"The Stepway works. Can we pick it up at the airport?", t:"10:14"},
+        {from:"a", text:"Yes, pickup at Al Massira is included ✅\nBooking AG-4821:\nDacia Stepway automatic\n28/12 2:30 pm → 02/01 2:30 pm\nTotal 1,600 MAD + 3,000 MAD deposit\nPlease bring your licence and passport.\nOur driver will be at the terminal with your name. What is your flight number?", t:"10:14"},
+        {from:"c", text:"Flight TO3518 from Paris.", t:"10:16"},
+        {from:"a", text:"Noted ✈️ TO3518, landing 2:20 pm. The driver will be there at 2:20 pm and will call this number.\nPayment on site (card or cash), or a payment link if you prefer.", t:"10:16"},
+        {sys:"Booking AG-4821 saved to the schedule · driver assigned"},
+        {from:"c", text:"Perfect, thank you 🙏", t:"10:17"},
+        {from:"a", text:"You're welcome 🌞 To change or cancel, reply “modify” up to 24 h before pickup, free of charge.", t:"10:17"}
       ]
     }
   };
@@ -307,7 +308,12 @@
   let running = false;
 
   function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
-  function toBottom(){ requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; }); }
+  function toBottom(){
+    chat.scrollTop = chat.scrollHeight;
+    requestAnimationFrame(()=>{ chat.scrollTop = chat.scrollHeight; });
+    setTimeout(()=>{ chat.scrollTop = chat.scrollHeight; }, 120);
+    setTimeout(()=>{ chat.scrollTop = chat.scrollHeight; }, 420);
+  }
   function wait(ms){ return new Promise(r => timers.push(setTimeout(r, ms))); }
 
   const TICKS = '<span class="ticks"><svg viewBox="0 0 16 11"><path d="M11.07.65 4.9 6.82 2.4 4.32l-.72.72 3.22 3.22L11.79 1.37z" fill="none" stroke-width="1.3"/><path d="M15.07.65 8.9 6.82 8.2 6.12l-.72.72 1.42 1.42L15.79 1.37z" fill="none" stroke-width="1.3"/></svg></span>';
@@ -391,7 +397,7 @@
     }
     bizStatus.textContent = 'en ligne · répond en 3 s';
     toBottom();
-    setTimeout(()=>{ chat.scrollTop = chat.scrollHeight; }, 60);
+    setTimeout(()=>{ chat.scrollTop = chat.scrollHeight; }, 300);
     running = false;
   }
 

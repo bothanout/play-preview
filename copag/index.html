@@ -81,11 +81,10 @@ main{padding-bottom:56px}
 .wa-verified{width:14px;height:14px;border-radius:50%;background:var(--green-2);color:#fff;display:grid;place-items:center;font-size:9px;flex:none}
 .wa-status{font-size:11.5px;color:var(--wa-meta);margin-top:1px}
 .wa-actions{display:flex;align-items:center;gap:12px;color:#3b4a41;font-size:17px;flex:none}
-.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 8px;background-color:var(--wa-bg);
+.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px;background-color:var(--wa-bg);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='none' stroke='%23534b40' stroke-opacity='.055' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 26c4 5 6 8 6 11a6 6 0 1 1-12 0c0-3 2-6 6-11z'/%3E%3Ccircle cx='98' cy='30' r='7'/%3E%3Cpath d='M98 23v14M91 30h14'/%3E%3Cpath d='M70 96c9 0 15-5 15-12-9 0-15 5-15 12z'/%3E%3Cpath d='M70 96c0-7-5-12-13-13 0 8 5 13 13 13z'/%3E%3Cpath d='M32 82h20v12H32z'/%3E%3Cpath d='M52 86h5v4h-5z'/%3E%3Ccircle cx='38' cy='96' r='2.5'/%3E%3Ccircle cx='47' cy='96' r='2.5'/%3E%3Cpath d='M108 84c3-4 3-9 0-13'/%3E%3C/g%3E%3C/svg%3E");
-  background-size:132px 132px;scrollbar-width:thin}
-.chat::-webkit-scrollbar{width:5px}
-.chat::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:9px}
+  background-size:132px 132px;scrollbar-width:none}
+.chat::-webkit-scrollbar{width:0;height:0;display:none}
 .day{display:flex;justify-content:center;margin:8px 0 10px}
 .day span{font-size:11.5px;font-weight:700;color:#5b6b62;background:#fff;padding:4px 11px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.10)}
 .e2e{display:flex;justify-content:center;margin:0 0 10px}
@@ -518,7 +517,7 @@ main{padding-bottom:56px}
 
   var runId = 0;
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
-  function scroll(){ chat.scrollTop = chat.scrollHeight + 2000; }
+  function scroll(){ chat.scrollTop = chat.scrollHeight + 2000; requestAnimationFrame(function(){ chat.scrollTop = chat.scrollHeight + 2000; }); setTimeout(function(){ chat.scrollTop = chat.scrollHeight + 2000; }, 80); }
   function reduced(){ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   function ticketHTML(){

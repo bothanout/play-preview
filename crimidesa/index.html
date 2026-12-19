@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRIMIDESA · Suivi des camions sur WhatsApp — démo</title>
+<meta name="theme-color" content="#1b2126">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b2126'/%3E%3Cpath d='M16 5.6 24.6 10.8v10.4L16 26.4 7.4 21.2V10.8z' fill='none' stroke='%23d79a3e' stroke-width='2.1' stroke-linejoin='round'/%3E%3Cpath d='M16 11.4l4.6 2.7v5.4L16 22.2l-4.6-2.7v-5.4z' fill='%23d79a3e'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#12181d; --ink-2:#2c3844; --muted:#6d7a87;
+  --ochre:#b8761c; --ochre-2:#d79a3e; --ochre-deep:#7d4d0c; --ochre-soft:#fbf0dd;
+  --steel:#3f4d5a; --steel-deep:#1b2126;
+  --stone:#f2efe7; --card:#fff; --line:rgba(18,24,29,.11); --line-2:rgba(18,24,29,.06);
+  --ok:#1f7a4d; --ok-soft:#e6f3ea; --warn:#a8641a; --warn-soft:#fdf1dc;
+  --wa-bg:#efe7de; --wa-out:#d9fdd3; --wa-meta:#667781;
+  --r:18px;
+  --sh-sm:0 1px 2px rgba(18,24,29,.07),0 1px 1px rgba(18,24,29,.04);
+  --sh-md:0 16px 36px -18px rgba(18,24,29,.34),0 2px 6px rgba(18,24,29,.05);
+  --sh-lg:0 50px 90px -38px rgba(12,17,21,.6),0 14px 30px -16px rgba(12,17,21,.3);
+  --font:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --ar:"SF Arabic","Geeza Pro","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font);color:var(--ink);min-height:100vh;
+  background:
+    radial-gradient(1100px 520px at 84% -14%, rgba(215,154,62,.20), transparent 62%),
+    radial-gradient(900px 500px at 2% 110%, rgba(63,77,90,.16), transparent 60%),
+    var(--stone);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0 10px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;color:var(--ochre-2);font-size:20px;
+  background:linear-gradient(155deg,#2b333b,var(--steel-deep));box-shadow:0 8px 18px -10px rgba(12,17,21,.9),inset 0 1px 0 rgba(255,255,255,.14)}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-name{font-weight:800;font-size:15px;letter-spacing:.18em}
+.brand-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill-demo{font-size:11px;font-weight:700;color:var(--ochre-deep);background:var(--ochre-soft);border:1px solid rgba(184,118,28,.18);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.seg{display:flex;gap:3px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:var(--sh-sm);flex:none}
+.seg button{border:0;background:transparent;padding:9px 15px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:700;color:#5c6874;cursor:pointer;transition:color .16s,background .16s;white-space:nowrap}
+.seg button:hover{color:var(--ochre-deep)}
+.seg button[aria-selected="true"]{background:var(--steel-deep);color:#fff;box-shadow:0 8px 16px -10px rgba(12,17,21,.95)}
+.view{display:none}
+.view.active{display:block;animation:fade .28s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+main{padding-bottom:56px}
+/* driver view */
+.driver-grid{display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:58px;align-items:center;padding-top:18px}
+.pitch{max-width:520px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ochre-deep);letter-spacing:.01em;background:#fff;border:1px solid var(--line);padding:6px 11px;border-radius:999px;box-shadow:var(--sh-sm)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ochre-2);box-shadow:0 0 0 3px rgba(215,154,62,.18)}
+.pitch h1{font-size:34px;line-height:1.3;margin:18px 0 14px;font-weight:800;letter-spacing:-.015em}
+.pitch h1 span{color:var(--ochre-deep)}
+.lede{font-size:15.5px;line-height:1.75;color:var(--ink-2);margin:0 0 24px}
+.points{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:14px}
+.points li{display:flex;gap:12px;align-items:flex-start}
+.points .ic{width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:17px;color:var(--ochre-deep);background:#fff;border:1px solid var(--line);box-shadow:var(--sh-sm)}
+.points b{display:block;font-size:14.5px;margin-bottom:2px}
+.points span{font-size:13.5px;line-height:1.6;color:var(--muted)}
+.pitch .foot{font-size:12.5px;line-height:1.7;color:var(--muted);border-top:1px dashed var(--line);padding-top:14px;margin:0}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.phone{position:relative;width:400px;height:clamp(620px,calc(100vh - 210px),812px);padding:11px;border-radius:56px;
+  background:linear-gradient(160deg,#262e36,#0d1216 55%,#1c242b);box-shadow:var(--sh-lg)}
+.phone::before{content:"";position:absolute;inset:0;border-radius:56px;border:1px solid rgba(255,255,255,.10);pointer-events:none}
+.phone::after{content:"";position:absolute;left:-2px;top:196px;width:3px;height:64px;border-radius:3px;background:#333d45;box-shadow:0 -76px 0 #333d45,0 84px 0 #333d45}
+.screen{position:relative;height:100%;border-radius:46px;overflow:hidden;background:var(--wa-bg);display:flex;flex-direction:column;isolation:isolate;font-family:var(--ar);direction:rtl}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:100px;height:26px;background:#050706;border-radius:16px;z-index:6}
+.statusbar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;font-size:12.5px;font-weight:700;color:#111f17;z-index:5;direction:ltr}
+.sb-icons{display:flex;align-items:center;gap:5px;font-size:13px;color:#111f17}
+.sb-time{font-variant-numeric:tabular-nums}
+.wa-header{flex:none;display:flex;align-items:center;gap:9px;padding:8px 12px 9px;background:#fff;border-bottom:1px solid rgba(0,0,0,.07);z-index:4}
+.wa-back{color:#1f7a4d;font-size:19px;flex:none;display:grid;place-items:center;transform:scaleX(-1)}
+.wa-avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--ochre-2);font-size:18px;
+  background:linear-gradient(150deg,#39434c,#171d22);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.wa-id{flex:1;min-width:0;line-height:1.25}
+.wa-name{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:700;color:#0f1a14;min-width:0}
+.wa-name .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-verified{width:14px;height:14px;border-radius:50%;background:#1f9d58;color:#fff;display:grid;place-items:center;font-size:9px;flex:none}
+.wa-status{font-size:11.5px;color:var(--wa-meta);margin-top:1px}
+.wa-actions{display:flex;align-items:center;gap:12px;color:#3b4a41;font-size:17px;flex:none}
+.chat{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:10px 12px 14px;background-color:var(--wa-bg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='none' stroke='%23534b40' stroke-opacity='.05' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 24h16l4 6h-16z'/%3E%3Cpath d='M22 30v8h20v-8'/%3E%3Ccircle cx='100' cy='26' r='6'/%3E%3Cpath d='M100 20v12M94 26h12'/%3E%3Cpath d='M62 92h22v14H62z'/%3E%3Cpath d='M84 96h5v5h-5z'/%3E%3Ccircle cx='68' cy='106' r='2.6'/%3E%3Ccircle cx='78' cy='106' r='2.6'/%3E%3Cpath d='M28 88l7-10 7 10z'/%3E%3Cpath d='M104 86c4-3 4-9 0-12'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:132px 132px;scrollbar-width:none}
+.chat::-webkit-scrollbar{width:0;height:0;display:none}
+.day{display:flex;justify-content:center;margin:8px 0 10px}
+.day span{font-size:11.5px;font-weight:700;color:#5b6b62;background:#fff;padding:4px 11px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.10)}
+.e2e{display:flex;justify-content:center;margin:0 0 10px}
+.e2e span{font-size:10.5px;color:#7a8577;background:#fdf6e3;padding:5px 12px;border-radius:8px;text-align:center;line-height:1.55;max-width:290px;box-shadow:0 1px 1px rgba(0,0,0,.05)}
+.msg{display:flex;margin:3px 0;animation:pop .18s ease-out both}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+.msg.in{justify-content:flex-start}
+.msg.out{justify-content:flex-end}
+.bubble{position:relative;max-width:84%;min-width:82px;padding:6px 9px 17px;border-radius:12px;background:#fff;font-size:14.4px;line-height:1.65;
+  white-space:pre-line;word-break:break-word;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+.msg.in .bubble{border-top-right-radius:4px}
+.msg.out .bubble{background:var(--wa-out);border-top-left-radius:4px}
+.bubble .t{position:absolute;bottom:3px;inset-inline-end:8px;display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:10.5px;color:var(--wa-meta);font-variant-numeric:tabular-nums;direction:ltr}
+.tick{color:#4fc3f7;font-size:11px;letter-spacing:-1px}
+.typing .bubble{padding:11px 14px;display:flex;gap:4px;align-items:center}
+.typing i{width:7px;height:7px;border-radius:50%;background:#9aa7a0;display:block;animation:blink 1.15s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.16s}
+.typing i:nth-child(3){animation-delay:.32s}
+@keyframes blink{0%,60%,100%{opacity:.32;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+.composer{flex:none;display:flex;align-items:center;gap:7px;padding:7px 8px 16px;background:#fff;border-top:1px solid rgba(0,0,0,.05)}
+.field{flex:1;display:flex;align-items:center;gap:9px;background:#f0f2f5;border-radius:22px;padding:10px 13px;color:#8696a0;font-size:14px;min-width:0}
+.field .ftext{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.field .i{font-size:18px;color:#54656f;flex:none}
+.cam,.mic{width:41px;height:41px;border-radius:50%;flex:none;display:grid;place-items:center;color:#54656f;font-size:19px;background:#fff}
+.mic{background:#1f9d58;color:#fff;box-shadow:0 6px 14px -8px rgba(31,157,88,.9)}
+/* cards inside bubbles */
+.card-msg{background:#fff;border-radius:14px;border:1px solid rgba(18,24,29,.10);box-shadow:0 2px 8px -4px rgba(18,24,29,.18);overflow:hidden;width:100%}
+.msg .bubble.ticket,.msg .bubble.weigh{background:transparent;box-shadow:none;padding:0;max-width:88%;min-width:0}
+.tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;background:linear-gradient(150deg,#2b333b,#171d22);color:#fff;font-size:11.5px;font-weight:700}
+.tk-brand{display:flex;align-items:center;gap:6px;letter-spacing:.02em}
+.tk-brand .i{font-size:13px;color:var(--ochre-2)}
+.tk-badge{font-size:10px;font-weight:800;color:#0f3b25;background:#c9f0d6;padding:3px 7px;border-radius:999px}
+.tk-title{display:flex;align-items:center;gap:7px;padding:10px 11px 2px;font-size:13.5px;font-weight:800;color:var(--ink)}
+.tk-title .i{font-size:15px;color:var(--ok)}
+.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;padding:9px 11px 11px}
+.tk-grid div{line-height:1.3}
+.tk-grid span{display:block;font-size:10px;color:var(--muted);margin-bottom:1px}
+.tk-grid b{font-size:12px;font-weight:700;color:var(--ink-2)}
+.tk-grid .wide{grid-column:1/-1}
+.tk-grid .net b{font-size:15px;color:var(--ochre-deep)}
+.tk-net{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 11px 11px;padding:9px 11px;border-radius:10px;background:var(--ochre-soft);border:1px solid rgba(184,118,28,.22)}
+.tk-net span{font-size:10.5px;color:var(--ochre-deep);font-weight:700;letter-spacing:.02em}
+.tk-net b{font-size:19px;font-weight:800;color:var(--ochre-deep);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tk-foot{padding:8px 11px;background:#faf7f1;border-top:1px solid var(--line-2);font-size:10.5px;line-height:1.55;color:var(--muted)}
+.tk-time{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+</style>
+<style>
+/* cycle tracker under the phone */
+.cycle{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;max-width:390px;row-gap:5px;column-gap:13px}
+.cyc{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#8b949e;padding:2px 0}
+.cyc .b{width:6px;height:6px;border-radius:50%;background:#c9cdd2;transition:background .25s,box-shadow .25s}
+.cyc.on{color:var(--ink-2)}
+.cyc.on .b{background:var(--ochre-2);box-shadow:0 0 0 3px rgba(215,154,62,.2)}
+
+.replay{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;
+  padding:9px 15px;border-radius:999px;cursor:pointer;box-shadow:var(--sh-sm);transition:transform .12s,box-shadow .16s}
+.replay:hover{transform:translateY(-1px);box-shadow:var(--sh-md);color:var(--ochre-deep)}
+.replay .i{font-size:15px}
+/* mine view */
+#view-mine{direction:ltr;font-family:var(--font)}
+.mine-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:12px 0 18px;flex-wrap:wrap}
+.mine-head h2{font-size:28px;margin:14px 0 8px;font-weight:800;letter-spacing:-.015em}
+.mine-head .sub{margin:0;font-size:14px;line-height:1.7;color:var(--muted);max-width:660px}
+.mine-tag{font-size:12px;font-weight:700;color:var(--ink-2);background:#fff;border:1px solid var(--line);padding:8px 13px;border-radius:999px;box-shadow:var(--sh-sm);white-space:nowrap}
+.live{background:#d9534f;box-shadow:0 0 0 3px rgba(217,83,79,.16);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(217,83,79,.16)}50%{box-shadow:0 0 0 6px rgba(217,83,79,.05)}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;box-shadow:var(--sh-sm);overflow:hidden}
+.kpi::after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--ochre-2),var(--ochre))}
+.kpi .lab{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:9px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .lab .i{font-size:14px;color:var(--ochre-deep)}
+.kpi .num{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.kpi .num small{font-size:14px;font-weight:700;color:var(--ink-2);margin-inline-start:4px}
+.kpi .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5}
+.kpi .hint b{color:var(--ink-2)}
+.mine-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-sm);padding:18px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-head h3{margin:0;font-size:15.5px;font-weight:800}
+.card-head .cap{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
+.badge{font-size:10.5px;font-weight:800;padding:5px 9px;border-radius:999px;white-space:nowrap;border:1px solid transparent;letter-spacing:.02em}
+.badge.ok{color:var(--ok);background:var(--ok-soft);border-color:rgba(31,122,77,.18)}
+.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:rgba(168,100,26,.2)}
+.badge.grey{color:var(--muted);background:#f4f4f2;border-color:var(--line)}
+.badge.dark{color:#f0dcc0;background:#2b333b;border-color:rgba(0,0,0,.2)}
+.queue{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.qrow{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line-2);border-radius:12px;background:#fbfaf7}
+.qrow .rk{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--ochre-deep);background:var(--ochre-soft);font-variant-numeric:tabular-nums}
+.qrow .tr{font-size:13px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+.qrow .tr em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);display:block;margin-top:2px}
+.qrow .wt{text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.qrow .wt em{display:block;font-style:normal;font-size:10px;font-weight:600;color:var(--muted);margin-top:2px}
+.qrow .wt.hot{color:#b2412f}
+.passage{margin-top:14px;border-top:1px dashed var(--line);padding-top:13px}
+.passage .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.passage .ph b{font-size:12.5px}
+.passage .ph span{font-size:11px;color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pcell{background:#fbfaf7;border:1px solid var(--line-2);border-radius:11px;padding:9px 10px}
+.pcell span{display:block;font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.03em}
+.pcell b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pcell.net{background:var(--ochre-soft);border-color:rgba(184,118,28,.2)}
+.pcell.net b{color:var(--ochre-deep)}
+.pfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.pfoot code{font-family:var(--mono);font-size:11px;background:#f1efe9;border:1px solid var(--line-2);padding:2px 6px;border-radius:6px;color:var(--ink-2)}
+table.ht{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+table.ht th:nth-child(1){width:39%}
+table.ht th:nth-child(2){width:11%}
+table.ht th:nth-child(3){width:16%}
+table.ht th:nth-child(4){width:15%}
+table.ht th:nth-child(5){width:19%}
+table.ht th{font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:0 0 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.ht th:first-child{text-align:left}
+table.ht td{padding:9px 0 9px 6px;border-bottom:1px solid var(--line-2);font-size:11.8px;text-align:right;white-space:nowrap}
+table.ht td:first-child{text-align:left;font-weight:700;font-size:12px;white-space:normal;line-height:1.3}
+table.ht td.nm em{display:block;font-style:normal;font-size:10px;font-weight:600;color:var(--muted);margin-top:2px}
+table.ht tr.total td{border-bottom:0;border-top:2px solid var(--line);font-weight:800;padding-top:10px;font-size:11.8px}
+table.ht tr.total td:first-child{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.barcell{position:relative}
+.barcell i{position:absolute;left:0;bottom:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--ochre),var(--ochre-2));opacity:.5}
+.c7title{font-size:11px;font-weight:800;color:var(--ink-2);margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--line-2)}
+.chart7{display:flex;align-items:flex-end;gap:5px;margin-top:4px;padding-right:2px}
+.c7{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.c7 .v{font-size:9px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.c7 .tr{width:100%;max-width:34px;height:74px;border-radius:8px;background:rgba(63,77,90,.08);display:flex;align-items:flex-end;overflow:hidden}
+.c7 .tr i{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,#6b7a88,var(--steel));transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+.c7 .d{font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+.c7.today .v{color:var(--ochre-deep)}
+.c7.today .tr{background:rgba(215,154,62,.16)}
+.c7.today .tr i{background:linear-gradient(180deg,var(--ochre-2),var(--ochre))}
+@keyframes grow{from{transform:scaleY(.05)}to{transform:scaleY(1)}}
+.paper{margin-top:16px;display:flex;gap:13px;align-items:flex-start;background:linear-gradient(160deg,#fff,#faf8f3);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh-sm)}
+.paper .ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:16px;color:var(--ochre-deep);background:var(--ochre-soft)}
+.paper .txt{font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+.paper .txt b{color:var(--ink)}
+.paper .txt .now{color:var(--ok);font-weight:700}
+.foot-note{font-size:11px;color:var(--muted);margin:14px 2px 0;line-height:1.6}
+@media(max-width:1040px){
+  .driver-grid{grid-template-columns:minmax(0,1fr) 380px;gap:36px}
+  .phone{width:372px;height:756px}
+  .mine-grid{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  .driver-grid{grid-template-columns:1fr;gap:26px}
+  .pitch{max-width:none;order:2}
+  .phone-wrap{order:1}
+}
+@media(max-width:760px){
+  html,body{overflow-x:hidden}
+  .wrap{padding:0 12px}
+  main{padding-bottom:0}
+  #view-mine{padding-bottom:26px}
+  .topbar{padding:10px 0 6px;gap:10px}
+  .brand-sub,.pill-demo{display:none}
+  .brand-mark{width:32px;height:32px;font-size:17px;border-radius:9px}
+  .brand-name{font-size:12.5px;letter-spacing:.12em}
+  .seg button{padding:7px 11px;font-size:12px}
+  .driver-grid{padding-top:6px;gap:0}
+  .pitch,.cycle,.replay{display:none}
+  .phone{width:100%;height:calc(100vh - 74px);padding:0;border-radius:0;background:none;box-shadow:none}
+  .phone::before,.phone::after{display:none}
+  .screen{border-radius:0}
+  .island{display:none}
+  .statusbar{height:calc(28px + env(safe-area-inset-top))}
+  .wa-name{font-size:14px}
+  .wa-avatar{width:34px;height:34px;font-size:16px}
+  .wa-actions{gap:10px}
+  .mine-head{padding:14px 0 14px}
+  .mine-head h2{font-size:22px;margin:10px 0 6px}
+  .mine-head .sub{font-size:12.5px}
+  .mine-tag{display:none}
+  .kpi{padding:12px 12px 11px}
+  .kpi .num{font-size:23px}
+  .kpi .lab{font-size:10.5px}
+  .kpi .hint{font-size:10.5px}
+  .card{padding:13px}
+  .card-head h3{font-size:14.5px}
+  table.ht thead{display:none}
+  table.ht tr{display:flex;flex-wrap:wrap;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line-2)}
+  table.ht td{border:0;padding:0;text-align:left;font-size:11.5px;white-space:normal;color:var(--muted)}
+  table.ht td:first-child{flex:1 1 100%;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:3px}
+  table.ht td:first-child em{display:inline;margin-left:6px;font-size:10.5px;font-weight:600;color:var(--muted)}
+  table.ht td:nth-child(2)::after{content:" camions \00B7"}
+  table.ht td:nth-child(3)::after{content:" t \00B7"}
+  table.ht td:nth-child(4)::after{content:" \00B7"}
+  table.ht td:nth-child(5){font-weight:800;color:var(--ink)}
+  table.ht tr.total{border-top:2px solid var(--line);border-bottom:0;padding-top:11px;margin-top:2px}
+  table.ht tr.total td{font-size:11.5px}
+  table.ht tr.total td:first-child{font-size:10.5px;letter-spacing:.05em;color:var(--muted)}
+  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .paper{padding:12px 13px;gap:10px}
+  .paper .txt{font-size:11.5px}
+}
+.noanim *,.noanim *::before,.noanim *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <symbol id="i-crystal" viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M12 8.2l3.6 2v4.6L12 16.8l-3.6-2v-4.6z"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.6 6.6h10.8v9.2H2.6z"/><path d="M13.4 9.6h3.8l3.2 3.2v3H13.4z"/><circle cx="6.4" cy="18" r="1.9"/><circle cx="17" cy="18" r="1.9"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.6V12l3 1.9"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4.2v15.6"/><path d="M5 8.4h14"/><path d="M5 8.4 2.4 14a2.9 2.9 0 0 0 5.2 0z"/><path d="M19 8.4 16.4 14a2.9 2.9 0 0 0 5.2 0z"/><path d="M8.4 19.8h7.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.6 12.6 5 5 10-11"/></symbol>
+  <symbol id="i-check2" viewBox="0 0 24 24"><path d="M1.8 12.4 5.6 16 12 8"/><path d="M8.6 15.6 10.4 17.4 17.6 8.6"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.2" y="7.6" width="15.6" height="11.2" rx="3.4"/><path d="M12 4v3.6"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M9.6 16.2h4.8"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.4"/><path d="M3.4 19.4c0-3.2 2.5-5.4 5.6-5.4s5.6 2.2 5.6 5.4"/><path d="M16.4 5.6a3.2 3.2 0 0 1 0 6.1"/><path d="M17.8 14.6c1.9.6 3.2 2.2 3.2 4.4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.4 3.4h7.2l4 4v13.2H6.4z"/><path d="M13.6 3.4v4h4"/><path d="M9.2 12h6M9.2 15.4h4.4"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6.6" rx="7.4" ry="3"/><path d="M4.6 6.6v4.2c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3V6.6"/><path d="M4.6 10.8v4.2c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3v-4.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2 21 19.8H3z"/><path d="M12 9.6v4.4"/><circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.4 4.6v4.2h-4.2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.4 5.4-6.6 6.6 6.6 6.6"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.8" y="6.4" width="12.4" height="11.2" rx="2.6"/><path d="m15.2 11 6-3.2v8.4l-6-3.2z"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M6.2 3.8h3l1.4 3.6-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 3.6 1.4v3a2 2 0 0 1-2.2 2A16.4 16.4 0 0 1 4.2 6a2 2 0 0 1 2-2.2z"/></symbol>
+  <symbol id="i-kebab" viewBox="0 0 24 24"><circle cx="12" cy="5.6" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18.4" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-emoji" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="9.2" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.2" r="1" fill="currentColor" stroke="none"/><path d="M8.6 14.2c.9 1.3 2 1.9 3.4 1.9s2.5-.6 3.4-1.9"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M19 11.4 11.6 19a4.4 4.4 0 0 1-6.2-6.2l7.6-7.6a3 3 0 0 1 4.3 4.3l-7.5 7.5a1.6 1.6 0 0 1-2.3-2.3l6.8-6.8"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7.2" width="18" height="12.6" rx="3"/><path d="M8.6 7.2 10 4.6h4l1.4 2.6"/><circle cx="12" cy="13.4" r="3.2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.2" width="6" height="10.4" rx="3"/><path d="M5.6 11.6a6.4 6.4 0 0 0 12.8 0"/><path d="M12 18v2.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.6" rx="2.6"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20v-3M8 20v-6M13 20v-9M18 20V7"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.8 8.6a13 13 0 0 1 18.4 0"/><path d="M6.2 12.2a8.4 8.4 0 0 1 11.6 0"/><path d="M9.6 15.8a4 4 0 0 1 4.8 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 24"><rect x="2" y="8" width="19" height="9" rx="2.6"/><rect x="3.6" y="9.6" width="15" height="5.8" rx="1.4" fill="currentColor" stroke="none"/><path d="M22.6 11.4v2.4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.4s6.6-6.2 6.6-11A6.6 6.6 0 0 0 5.4 10.4c0 4.8 6.6 11 6.6 11z"/><circle cx="12" cy="10.2" r="2.5"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="i" style="font-size:19px"><use href="#i-crystal"/></svg></span>
+      <span class="brand-text">
+        <span class="brand-name">CRIMIDESA</span>
+        <span class="brand-sub">Suivi des camions et du pesage · KM 10 Taroudant–Tamaloukt</span>
+      </span>
+      <span class="pill-demo">Démo</span>
+    </div>
+    <div class="seg" role="tablist" aria-label="Vues de la démo">
+      <button role="tab" id="tab-driver" aria-selected="true" aria-controls="view-driver" data-view="driver">Téléphone du chauffeur</button>
+      <button role="tab" id="tab-mine" aria-selected="false" aria-controls="view-mine" data-view="mine">Tableau de bord</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="view-driver" role="tabpanel" aria-labelledby="tab-driver">
+      <div class="driver-grid">
+        <aside class="pitch">
+          <div class="eyebrow"><span class="dot"></span> Démo · un camion, un voyage</div>
+          <h1>Le chauffeur écrit sur WhatsApp.<br><span>Le poste de pesage répond.</span></h1>
+          <p class="lede">Aujourd'hui : un ticket papier, des appels téléphoniques, des camions qui attendent des heures devant la bascule et des discussions sur le tonnage au moment de payer. Ici, le chauffeur envoie le numéro de son camion et reçoit son rang, son point de chargement, sa tare, son poids net et son ticket sur son propre téléphone.</p>
+          <ul class="points">
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-clock"/></svg></span>
+              <div><b>Son rang et son temps d'attente, sans appeler personne</b><span>Il sait où il en est et quand avancer. Le poste de pesage arrête de répondre au téléphone.</span></div>
+            </li>
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-scale"/></svg></span>
+              <div><b>Pesée à vide et en charge, enregistrées</b><span>12,4 t puis 38,9 t, net 26,5 t. Le ticket part au chauffeur, au transporteur et à la facturation en même temps.</span></div>
+            </li>
+            <li>
+              <span class="ic"><svg class="i"><use href="#i-coins"/></svg></span>
+              <div><b>La facture se règle sur des chiffres, pas sur des discussions</b><span>Chaque tonne est rattachée à un transporteur, avec le montant à facturer du jour.</span></div>
+            </li>
+          </ul>
+          <p class="foot">Démo hors ligne : un camion, un voyage. Les chiffres du téléphone et ceux du tableau de bord sont les mêmes. Le chauffeur écrit en darija, comme il écrit à ses collègues.</p>
+        </aside>
+
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="screen">
+              <div class="island"></div>
+              <div class="statusbar">
+                <span class="sb-time">10:26</span>
+                <span class="sb-icons">
+                  <svg class="i" style="font-size:13px"><use href="#i-signal"/></svg>
+                  <svg class="i" style="font-size:13px"><use href="#i-wifi"/></svg>
+                  <svg class="i" style="font-size:15px"><use href="#i-battery"/></svg>
+                </span>
+              </div>
+              <div class="wa-header">
+                <span class="wa-back"><svg class="i"><use href="#i-back"/></svg></span>
+                <span class="wa-avatar"><svg class="i" style="font-size:18px"><use href="#i-crystal"/></svg></span>
+                <div class="wa-id">
+                  <div class="wa-name"><span class="nm">CRIMIDESA · الباسكيل</span> <span class="wa-verified">✓</span></div>
+                  <div class="wa-status">متصل دابا · كيجاوب بالدارجة</div>
+                </div>
+                <div class="wa-actions">
+                  <svg class="i"><use href="#i-video"/></svg>
+                  <svg class="i"><use href="#i-call"/></svg>
+                  <svg class="i"><use href="#i-kebab"/></svg>
+                </div>
+              </div>
+              <div class="chat" id="chat" aria-live="polite">
+                <div id="push" style="flex:1 0 auto"></div>
+                <div class="day"><span>اليوم</span></div>
+                <div class="e2e"><span><svg class="i" style="font-size:11px;display:inline-block;vertical-align:-2px;margin-inline-end:4px"><use href="#i-lock"/></svg>الرسائل فهاد المحادثة محمية. المساعد كيجاوب من سجل الكاميونات ديال CRIMIDESA.</span></div>
+              </div>
+              <div class="composer">
+                <div class="field">
+                  <svg class="i"><use href="#i-emoji"/></svg>
+                  <span class="ftext">اكتب رسالة</span>
+                  <svg class="i"><use href="#i-clip"/></svg>
+                  <svg class="i"><use href="#i-camera"/></svg>
+                </div>
+                <div class="mic"><svg class="i"><use href="#i-mic"/></svg></div>
+              </div>
+            </div>
+          </div>
+          <div class="cycle" id="cycle">
+            <span class="cyc" data-step="0"><i class="b"></i>Arrivée</span>
+            <span class="cyc" data-step="1"><i class="b"></i>File</span>
+            <span class="cyc" data-step="2"><i class="b"></i>Pesée à vide</span>
+            <span class="cyc" data-step="3"><i class="b"></i>Chargement</span>
+            <span class="cyc" data-step="4"><i class="b"></i>Pesée en charge</span>
+            <span class="cyc" data-step="5"><i class="b"></i>Ticket</span>
+          </div>
+          <button class="replay" id="replay"><svg class="i"><use href="#i-replay"/></svg> Rejouer la démo</button>
+        </div>
+      </div>
+    </section>
+    <section class="view" id="view-mine" role="tabpanel" aria-labelledby="tab-mine">
+      <div class="mine-head">
+        <div>
+          <div class="eyebrow"><span class="dot live"></span> En direct · vendredi 18 décembre 2026, 11:53</div>
+          <h2>Poste de pesage</h2>
+          <p class="sub">Ce que voit le mineur : la file devant la bascule, les tonnes du jour, et ce que chaque transporteur sous-traitant a réellement transporté.</p>
+        </div>
+        <div class="mine-tag">CRIMIDESA MAROC · KM 10 RP 1727</div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-truck"/></svg> Camions en file</div>
+          <div class="num" data-count="6">6</div>
+          <div class="hint">Attente moyenne en file <b>35,7 min</b></div>
+        </div>
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-crystal"/></svg> Tonnes du jour</div>
+          <div class="num" data-count="3553.5">3 553,5<small>t</small></div>
+          <div class="hint"><b>+6,4 %</b> vs hier · 3 339,0 t</div>
+        </div>
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-clock"/></svg> Attente moyenne</div>
+          <div class="num" data-count="40.9">40,9<small>min</small></div>
+          <div class="hint">Par camion, du portail à la bascule</div>
+        </div>
+        <div class="kpi">
+          <div class="lab"><svg class="i"><use href="#i-coins"/></svg> À facturer</div>
+          <div class="num" data-count="65739.75">65 739,75<small>DH</small></div>
+          <div class="hint">18,50 DH/t · 22 camions sous-traités</div>
+        </div>
+      </div>
+
+      <div class="mine-grid">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>File d'attente</h3>
+              <p class="cap">Bascule 1 · six camions attendent leur tour</p>
+            </div>
+            <span class="badge ok">En direct</span>
+          </div>
+          <ul class="queue" id="queue"></ul>
+
+          <div class="passage">
+            <div class="ph">
+              <b>Dernier passage · camion 1234</b>
+              <span>Transporteur sous-traitant · arrivé 10:26</span>
+            </div>
+            <div class="pgrid">
+              <div class="pcell"><span>Rang à l'arrivée</span><b>6</b></div>
+              <div class="pcell"><span>Attente</span><b>44 min</b></div>
+              <div class="pcell"><span>Poids à vide</span><b>12,4 t</b></div>
+              <div class="pcell"><span>Poids en charge</span><b>38,9 t</b></div>
+              <div class="pcell net"><span>Net facturé</span><b>26,5 t</b></div>
+              <div class="pcell"><span>Ticket</span><b style="font-family:var(--mono);font-size:13px">BL-2481</b></div>
+            </div>
+            <div class="pfoot">
+              <span>Tare 11:11 · pesée en charge 11:52 · ticket envoyé au chauffeur et au transporteur</span>
+              <code>WhatsApp</code>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3>Par transporteur sous-traitant</h3>
+              <p class="cap">Aujourd'hui · tarif 18,50 DH la tonne</p>
+            </div>
+            <span class="badge grey">4 contrats</span>
+          </div>
+          <table class="ht" id="htable">
+            <thead>
+              <tr><th>Transporteur</th><th>Camions</th><th>Tonnes</th><th>Att. moy.</th><th>À facturer</th></tr>
+            </thead>
+            <tbody id="htbody"></tbody>
+          </table>
+          <div class="c7title">Tonnes expédiées · sept derniers jours</div>
+          <div class="chart7" id="chart7"></div>
+          <div class="pfoot" style="margin-top:10px">
+            <span id="chartcap">Moyenne 3 356,1 t</span>
+            <span>Jour en cours : 3 553,5 t</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="paper">
+        <span class="ic"><svg class="i"><use href="#i-file"/></svg></span>
+        <div class="txt">
+          <b>La paperasse d'avant :</b> 11 minutes par camion (ticket manuscrit, double saisie au bureau, appel au transporteur pour confirmer) × 22 camions = <b>4 h 02 par jour</b> au poste de pesage, et 3 à 4 litiges de pesée par semaine.
+          <span class="now">Maintenant : 0 minute, le ticket part tout seul au chauffeur, au transporteur et à la facturation.</span>
+        </div>
+      </div>
+      <p class="foot-note">Démo : données d'un poste de pesage type (un produit, six camions en file, quatre transporteurs sous-traitants). Les montants sont calculés sur le tonnage net affiché.</p>
+    </section>
+  </main>
+</div>
+<script>
+(function(){
+  /* ---------- numbers ---------- */
+  var RATE = 18.5;
+  var HAULIERS = [
+    {name:'Transports Aït Oumzil', note:'Taroudant', trucks:7, tonnes:1169.0, wait:38},
+    {name:'Sahraoui Logistique',   note:'Aït Iaaza', trucks:6, tonnes:968.0,  wait:52},
+    {name:'Oulad Bouaziz TP',      note:'Ouled Teima', trucks:5, tonnes:812.5, wait:41},
+    {name:'Massa Trans',           note:'Massa', trucks:4, tonnes:604.0,  wait:29}
+  ];
+  var QUEUE = [
+    {truck:'4471', haulier:'Sahraoui Logistique', since:'11:04', wait:49, post:'Silo A'},
+    {truck:'2210', haulier:'Massa Trans', since:'11:09', wait:44, post:'Silo B'},
+    {truck:'3382', haulier:'Oulad Bouaziz TP', since:'11:14', wait:39, post:'Silo A'},
+    {truck:'4506', haulier:'Transports Aït Oumzil', since:'11:18', wait:35, post:'Silo B'},
+    {truck:'1177', haulier:'Sahraoui Logistique', since:'11:26', wait:27, post:'Silo A'},
+    {truck:'2298', haulier:'Massa Trans', since:'11:33', wait:20, post:'Silo B'}
+  ];
+  var WEEK = [
+    {d:'Sam<br>12', v:3180}, {d:'Dim<br>13', v:3265}, {d:'Lun<br>14', v:3410},
+    {d:'Mar<br>15', v:3290}, {d:'Mer<br>16', v:3455}, {d:'Jeu<br>17', v:3339},
+    {d:'Ven<br>18', v:3553.5, today:true}
+  ];
+  function nb(n, dec){
+    var s = (dec === undefined ? n : n).toFixed(dec === undefined ? (Math.round(n) === n ? 0 : 1) : dec);
+    var p = s.split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+    return p.join(',');
+  }
+  var TONNES = HAULIERS.reduce(function(a,h){return a+h.tonnes;},0);
+  var TRUCKS = HAULIERS.reduce(function(a,h){return a+h.trucks;},0);
+  var VALUE  = HAULIERS.reduce(function(a,h){return a+h.tonnes*RATE;},0);
+  var WAIT   = HAULIERS.reduce(function(a,h){return a+h.trucks*h.wait;},0) / TRUCKS;
+  var QAVG   = QUEUE.reduce(function(a,q){return a+q.wait;},0) / QUEUE.length;
+
+  /* ---------- dashboard ---------- */
+  var qEl = document.getElementById('queue');
+  QUEUE.forEach(function(q,i){
+    var li = document.createElement('li');
+    li.className = 'qrow';
+    li.innerHTML = '<span class="rk">' + (i+1) + '</span>' +
+      '<span class="tr">' + q.truck + ' · ' + q.post + '<em>' + q.haulier + ' · arrivé ' + q.since + '</em></span>' +
+      '<span class="wt' + (q.wait >= 45 ? ' hot' : '') + '">' + q.wait + ' min</span>';
+    qEl.appendChild(li);
+  });
+
+  var tb = document.getElementById('htbody');
+  HAULIERS.forEach(function(h){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td class="nm">' + h.name + '<em>' + h.note + '</em></td>' +
+      '<td>' + h.trucks + '</td>' +
+      '<td>' + nb(h.tonnes,1) + '</td>' +
+      '<td>' + h.wait + ' min</td>' +
+      '<td>' + nb(h.tonnes*RATE,2) + ' DH</td>';
+    tb.appendChild(tr);
+  });
+  var tot = document.createElement('tr');
+  tot.className = 'total';
+  tot.innerHTML = '<td>Total</td><td>' + TRUCKS + '</td><td>' + nb(TONNES,1) + '</td>' +
+    '<td>' + nb(WAIT,1) + ' min</td><td>' + nb(VALUE,2) + ' DH</td>';
+  tb.appendChild(tot);
+
+  var c7 = document.getElementById('chart7');
+  var max = Math.max.apply(null, WEEK.map(function(w){return w.v;}));
+  var minW = Math.min.apply(null, WEEK.map(function(w){return w.v;}));
+  WEEK.forEach(function(w){
+    var el = document.createElement('div');
+    el.className = 'c7' + (w.today ? ' today' : '');
+    el.innerHTML = '<span class="v">' + nb(w.v, w.today?1:0) + '</span>' +
+      '<span class="tr"><i style="height:' + Math.round(58 + (w.v-minW)/(max-minW)*42) + '%"></i></span>' +
+      '<span class="d">' + w.d + '</span>';
+    c7.appendChild(el);
+  });
+  var avgW = WEEK.reduce(function(a,w){return a+w.v;},0)/WEEK.length;
+  var cap = document.getElementById('chartcap');
+  if (cap) cap.textContent = 'Moyenne ' + nb(avgW,1) + ' t';
+
+  var kpi = document.querySelectorAll('.kpi .num');
+  if (kpi[0]) kpi[0].innerHTML = nb(QUEUE.length,0);
+  if (kpi[1]) kpi[1].innerHTML = nb(TONNES,1) + '<small>t</small>';
+  if (kpi[2]) kpi[2].innerHTML = nb(WAIT,1) + '<small>min</small>';
+  if (kpi[3]) kpi[3].innerHTML = nb(VALUE,2) + '<small>DH</small>';
+  var hints = document.querySelectorAll('.kpi .hint');
+  if (hints[0]) hints[0].innerHTML = 'Attente moyenne en file <b>' + nb(QAVG,1) + ' min</b>';
+  if (hints[3]) hints[3].innerHTML = '18,50 DH/t · ' + TRUCKS + ' camions sous-traités';
+  document.querySelectorAll('.kpi .num').forEach(function(el){
+    el.setAttribute('data-final', el.innerHTML);
+  });
+
+  /* ---------- conversation ---------- */
+  var chat = document.getElementById('chat');
+  var sbTime = document.querySelector('.sb-time');
+  var TIMELINE = [
+    {who:'out', time:'10:26', pause:700, text:'أنا فالباب، الكاميو 1234', step:1},
+    {who:'in',  time:'10:26', typing:1200, pause:800, text:'مرحبا. كاميو 1234، رقمك فالطابور 6. قدامك 5 كاميونات، وغادي تعطل شي 45 دقيقة. واش الكاميو فارغ؟'},
+    {who:'out', time:'10:27', pause:800, text:'إيه فارغ، جيت نعمر'},
+    {who:'in',  time:'10:27', typing:1100, pause:800, text:'صافي. بقى فبلاصة الانتظار حدا الباب. ملي يوصل الدور ديالك نعيط ليك هنا، ما تحتاجش تعيط على حد.'},
+    {who:'out', time:'10:58', pause:800, text:'شحال باقي'},
+    {who:'in',  time:'10:58', typing:900,  pause:800, text:'باقي ليك شي 12 دقيقة. من بعد غادي تدوز على الباسكيل باش نوزنوك خاوي.'},
+    {who:'in',  time:'11:10', typing:1000, pause:600, text:'دورك دابا. دوز على الباسكيل.'},
+    {who:'out', time:'11:10', pause:700, text:'دوزت', step:2},
+    {who:'in',  time:'11:11', typing:900,  pause:700, text:'الوزن الخاوي: 12.4 طن. مسجل على كاميو 1234.'},
+    {who:'weigh', time:'11:11', pause:700},
+    {who:'in',  time:'11:11', typing:1100, pause:800, text:'سير دابا للبلايص 3، السيلو B. المسؤول تما كيعمر ليك.', step:3},
+    {who:'out', time:'11:48', pause:800, text:'كملت التحميل'},
+    {who:'in',  time:'11:48', typing:800,  pause:700, text:'مزيان. دوز على الباسكيل باش نوزنوك عامر.', step:4},
+    {who:'out', time:'11:52', pause:800, text:'وزنت'},
+    {who:'in',  time:'11:53', typing:1200, pause:700, text:'الوزن العامر: 38.9 طن\nالوزن الصافي: 26.5 طن'},
+    {who:'ticket', time:'11:53', pause:700},
+    {who:'in',  time:'11:53', typing:1000, pause:400, text:'التيكي تصيفط للشركة وللترانسبورتر. الوزن مسجل، وبلا نزاع فالحساب. سير فطريقك.', step:5}
+  ];
+
+  function weighHTML(){
+    return '<div class="card-msg">' +
+      '<div class="tk-head"><span class="tk-brand"><svg class="i"><use href="#i-scale"/></svg> CRIMIDESA · الوزن الخاوي</span><span class="tk-badge">مسجل</span></div>' +
+      '<div class="tk-title"><svg class="i"><use href="#i-check"/></svg> 12.4 طن</div>' +
+      '<div class="tk-grid">' +
+        '<div><span>الكاميو</span><b>1234</b></div>' +
+        '<div><span>الباسكيل</span><b>1</b></div>' +
+        '<div><span>الوقت</span><b class="tk-time">11:11</b></div>' +
+        '<div><span>البلايص</span><b>3 — السيلو B</b></div>' +
+      '</div>' +
+      '<div class="tk-foot">الوزن الخاوي مسجل. دابا تقدر تعمر.</div></div>';
+  }
+  function ticketHTML(){
+    return '<div class="card-msg">' +
+      '<div class="tk-head"><span class="tk-brand"><svg class="i"><use href="#i-crystal"/></svg> CRIMIDESA · تيكي الوزن</span><span class="tk-badge">مقبول</span></div>' +
+      '<div class="tk-title"><svg class="i"><use href="#i-check"/></svg> التيكي <span class="tk-time">BL-2481</span></div>' +
+      '<div class="tk-grid">' +
+        '<div><span>الكاميو</span><b>1234</b></div>' +
+        '<div><span>الشركة</span><b>Transports Aït Oumzil</b></div>' +
+        '<div><span>المنتوج</span><b>كبريتات الصوديوم</b></div>' +
+        '<div><span>الوجهة</span><b>ميناء أكادير</b></div>' +
+        '<div><span>الوزن الخاوي</span><b>12.4 طن</b></div>' +
+        '<div><span>الوزن العامر</span><b>38.9 طن</b></div>' +
+      '</div>' +
+      '<div class="tk-net"><span>الوزن الصافي</span><b>26.5 طن</b></div>' +
+      '<div class="tk-foot">التيكي مسجل عند CRIMIDESA وواصل عند الشركة · <span class="tk-time">11:53</span>. هاد النسخة اللي عندك هنا هي التيكي الرسمي ديالك.</div></div>';
+  }
+
+  var runId = 0;
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function scroll(){ chat.scrollTop = chat.scrollHeight + 2000; requestAnimationFrame(function(){ chat.scrollTop = chat.scrollHeight + 2000; }); setTimeout(function(){ chat.scrollTop = chat.scrollHeight + 2000; }, 80); }
+  function reduced(){ return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function markStep(n){
+    document.querySelectorAll('.cyc').forEach(function(el){
+      if (parseInt(el.dataset.step,10) <= n) el.classList.add('on');
+    });
+  }
+  function resetSteps(){ document.querySelectorAll('.cyc').forEach(function(el){ el.classList.remove('on'); }); }
+
+  function bubbleEl(m){
+    var d = document.createElement('div');
+    d.className = 'msg ' + (m.who === 'out' ? 'out' : 'in');
+    var b = document.createElement('div');
+    b.className = 'bubble' + (m.who === 'ticket' ? ' ticket' : '') + (m.who === 'weigh' ? ' weigh' : '');
+    if (m.who === 'ticket') b.innerHTML = ticketHTML();
+    else if (m.who === 'weigh') b.innerHTML = weighHTML();
+    else b.textContent = m.text;
+    var t = document.createElement('span');
+    t.className = 't';
+    t.innerHTML = m.time + (m.who === 'out' ? ' <span class="tick">✓✓</span>' : '');
+    if (m.who !== 'ticket' && m.who !== 'weigh') b.appendChild(t);
+    d.appendChild(b);
+    return d;
+  }
+  function typingEl(){
+    var d = document.createElement('div');
+    d.className = 'msg in typing';
+    d.innerHTML = '<div class="bubble"><i></i><i></i><i></i></div>';
+    return d;
+  }
+
+  async function play(){
+    var id = ++runId;
+    document.querySelectorAll('.msg').forEach(function(n){ n.remove(); });
+    resetSteps();
+    scroll();
+    for (var i = 0; i < TIMELINE.length; i++) {
+      var m = TIMELINE[i];
+      if (id !== runId) return;
+      if (m.typing) {
+        var ty = typingEl();
+        chat.appendChild(ty); scroll();
+        await sleep(reduced() ? 120 : m.typing);
+        if (id !== runId) return;
+        ty.remove();
+      }
+      chat.appendChild(bubbleEl(m));
+      if (m.time && sbTime) sbTime.textContent = m.time;
+      if (m.step !== undefined) markStep(m.step);
+      scroll();
+      await sleep(reduced() ? 60 : (m.pause || 500));
+    }
+  }
+  function finishNow(){
+    runId++;
+    document.querySelectorAll('.msg').forEach(function(n){ n.remove(); });
+    TIMELINE.forEach(function(m){
+      chat.appendChild(bubbleEl(m));
+      if (m.step !== undefined) markStep(m.step);
+    });
+    if (sbTime) sbTime.textContent = '11:53';
+    markStep(5);
+    scroll();
+  }
+
+  function animateNum(el){
+    var target = parseFloat(el.getAttribute('data-count'));
+    if (isNaN(target)) return;
+    var final = el.getAttribute('data-final');
+    if (document.body.classList.contains('noanim')) { if (final !== null) el.innerHTML = final; return; }
+    if (reduced() || final === null) return;
+    var unit = el.querySelector('small');
+    var unitHTML = unit ? unit.outerHTML : '';
+    var decimals = target % 1 === 0 ? 0 : (target > 100 ? 2 : 1);
+    if (target === 3553.5 || target === 65739.75) decimals = target === 3553.5 ? 1 : 2;
+    var start = null, dur = 900;
+    el.innerHTML = nb(0, decimals) + unitHTML;
+    function step(ts){
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      el.innerHTML = nb(target * e, decimals) + unitHTML;
+      if (p < 1) requestAnimationFrame(step);
+      else el.innerHTML = final;
+    }
+    requestAnimationFrame(step);
+  }
+  var kpisDone = false;
+  function animateKpis(){
+    if (kpisDone) return;
+    kpisDone = true;
+    document.querySelectorAll('.kpi .num').forEach(animateNum);
+  }
+
+  function setView(v){
+    document.querySelectorAll('.seg button').forEach(function(b){
+      b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
+    });
+    document.querySelectorAll('.view').forEach(function(s){
+      s.classList.toggle('active', s.id === 'view-' + v);
+    });
+    if (v === 'mine') { finishNow(); animateKpis(); }
+    if (v === 'driver') { scroll(); }
+    if (history.replaceState) { history.replaceState(null, '', v === 'mine' ? '#mine' : '#driver'); }
+  }
+
+  document.querySelectorAll('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){ setView(b.dataset.view); });
+  });
+  document.getElementById('replay').addEventListener('click', function(){ play(); });
+
+  var qs = new URLSearchParams(location.search);
+  var snap = qs.get('snap');
+  if (snap !== null) {
+    document.body.classList.add('noanim');
+    var n = parseInt(snap, 10);
+    if (isNaN(n)) n = TIMELINE.length;
+    document.querySelectorAll('.msg').forEach(function(x){ x.remove(); });
+    TIMELINE.slice(0, n).forEach(function(m){
+      chat.appendChild(bubbleEl(m));
+      if (m.step !== undefined) markStep(m.step);
+    });
+    var last = TIMELINE[Math.min(n, TIMELINE.length) - 1];
+    if (last && last.time && sbTime) sbTime.textContent = last.time;
+    scroll();
+    if (qs.get('view') === 'mine') setView('mine');
+  } else if (location.hash === '#mine') {
+    setView('mine');
+  } else {
+    play();
+  }
+})();
+</script>
+</body>
+</html>
